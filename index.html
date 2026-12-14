@@ -251,25 +251,6 @@
 
       <!-- VIEW 1: HISTORICAL RANK DASHBOARD -->
       <section id="view-dashboard" class="space-y-6">
-        <!-- Helper Banner: How RankBOT Works -->
-        <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="flex items-start gap-3">
-            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-              <i data-lucide="info" class="w-4 h-4"></i>
-            </div>
-            <div class="space-y-1">
-              <h2 class="text-xs sm:text-sm font-bold text-slate-900">How RankBOT Automation Works</h2>
-              <p class="text-xs text-slate-600 leading-relaxed max-w-4xl">
-                Every <strong>Monday at 8:00 AM UTC</strong>, GitHub Actions runs <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">rank_tracker.py</code> in the cloud using each client's <strong>5-digit US ZIP + City UULE</strong> via Serper.dev, emails branded HTML reports from <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">report@jmenezdesigns.com</code>, and logs results to <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">rank_history.csv</code>. Adding or editing a client here automatically updates <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">clients.json</code> in GitHub without using any search credits.
-              </p>
-            </div>
-          </div>
-          <button onclick="switchTab('export')" class="self-start lg:self-center shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer">
-            <i data-lucide="folder-git-2" class="w-3.5 h-3.5"></i>
-            <span>View Repo Architecture</span>
-          </button>
-        </div>
-
         <!-- Empty State -->
         <div id="dashboard-empty-state" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
           <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 border border-indigo-100">
@@ -542,9 +523,9 @@
                 <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
                 <span>Two-Repo Architecture: rank-bot-dashboard (UI) + rank-tracking-bot (Data &amp; Engine)</span>
               </div>
-              <h2 class="text-xl font-bold tracking-tight">System Architecture &amp; Associated Files</h2>
+              <h2 class="text-xl font-bold tracking-tight">How RankBOT Automation Works &amp; Associated Files</h2>
               <p class="text-sm text-slate-300 max-w-3xl">
-                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Saving or editing clients in <strong>Client &amp; Keywords</strong> automatically commits <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> to <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank-tracking-bot</code> using zero Serper.dev API credits.
+                Every <strong>Monday at 8:00 AM UTC</strong>, GitHub Actions runs <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank_tracker.py</code> using each client's <strong>5-digit US ZIP + City UULE</strong> via Serper.dev, emails HTML reports from <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">report@jmenezdesigns.com</code>, and logs rankings to <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank_history.csv</code>. Editing clients in RankBOT auto-commits <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> (<strong id="export-client-total" class="text-white">0</strong> active) with zero API credits used.
               </p>
             </div>
             <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1 shrink-0">
