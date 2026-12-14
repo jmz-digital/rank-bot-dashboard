@@ -26,9 +26,6 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Hidden File Input for JSON Restore -->
-  <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJsonFile(event)" />
-
   <!-- Email Report Preview Modal -->
   <div id="email-preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -155,71 +152,63 @@
     </div>
   </div>
 
-  <!-- TOP STICKY HEADER -->
-  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
-      <!-- Left: Agency Logo & RankBOT Identity -->
-      <div class="flex items-center gap-3 shrink-0">
-        <div class="bg-white rounded-xl px-2.5 py-1 shadow-xs border border-slate-200/80 flex items-center justify-center shrink-0">
+  <!-- SINGLE-ROW NON-STICKY HEADER (CLEAN LOGO + CLEAR UX NAVIGATION) -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap xl:flex-nowrap items-center justify-between gap-4">
+
+      <!-- Left: Agency Logo (No Duplicate Business Name Text) + RankBOT Product Identity -->
+      <a href="#dashboard" onclick="event.preventDefault(); switchTab('dashboard');" class="flex items-center gap-3.5 min-w-0 group focus:outline-none">
+        <div class="h-10 px-2.5 rounded-lg bg-white/95 group-hover:bg-white shadow-xs flex items-center justify-center shrink-0 transition">
           <img
-            src="./logo.png"
-            alt="J.Menez Digital Designs"
-            class="h-8 sm:h-9 w-auto object-contain block"
+            src="./jmenezdesigns%20logo-4%201080p.png"
+            alt="Agency Logo"
+            class="h-8 w-auto object-contain block"
             onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='./logo.png';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}"
           />
-          <div class="hidden flex items-center gap-1.5 py-0.5 px-1">
-            <span class="font-black text-sm tracking-tight text-[#070b5c]">J.MENEZ</span>
-            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">Digital Designs</span>
+          <div class="hidden w-7 h-7 rounded-md bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="radar" class="w-4 h-4"></i>
           </div>
         </div>
-        <div class="leading-tight hidden sm:block border-l border-slate-700/80 pl-3">
-          <div class="flex items-center gap-1.5">
-            <span class="font-bold text-xs tracking-tight text-white">RankBOT</span>
-            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">USA</span>
+        <div class="border-l border-slate-700/80 pl-3.5 min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white">RankBOT</span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 px-1.5 py-0.5 rounded">USA</span>
           </div>
-          <span class="text-[11px] text-slate-400 block">Agency Rank Bot Studio</span>
+          <p class="text-[11px] font-medium text-slate-400 truncate">Local SEO Rank &amp; Map Pack Tracker</p>
         </div>
-      </div>
+      </a>
 
-      <!-- Center: Navigation Pages with Live Data Badges -->
-      <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <button onclick="switchTab('dashboard')" id="nav-btn-dashboard" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
-          <i data-lucide="line-chart" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Historical Rank Dashboard</span>
-          <span id="nav-badge-scans" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">0w</span>
+      <!-- Center: Clear, Self-Explanatory Pillbox Navigation -->
+      <nav aria-label="Primary Workspace" class="order-3 xl:order-2 w-full xl:w-auto flex items-center justify-start xl:justify-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar pt-2.5 xl:pt-0 border-t xl:border-t-0 border-slate-800/80">
+        <button onclick="switchTab('dashboard')" id="nav-btn-dashboard" class="nav-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold tracking-tight transition whitespace-nowrap shrink-0 cursor-pointer">
+          <i data-lucide="line-chart" class="w-4 h-4 shrink-0"></i>
+          <span>Rankings &amp; Trends</span>
+          <span id="nav-badge-scans" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-800 text-slate-300">0w</span>
         </button>
-        <button onclick="switchTab('setup')" id="nav-btn-setup" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
-          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Bot Setup &amp; Client Config</span>
-          <span id="nav-badge-keywords" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">0 kw</span>
+        <button onclick="switchTab('setup')" id="nav-btn-setup" class="nav-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold tracking-tight transition whitespace-nowrap shrink-0 cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+          <span>Client &amp; Keywords</span>
+          <span id="nav-badge-keywords" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-800 text-slate-300">0 kw</span>
         </button>
-        <button onclick="switchTab('export')" id="nav-btn-export" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
-          <i data-lucide="folder-git-2" class="w-3.5 h-3.5 shrink-0"></i>
-          <span>Export GitHub Bot Files</span>
-          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">3 files</span>
+        <button onclick="switchTab('export')" id="nav-btn-export" class="nav-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold tracking-tight transition whitespace-nowrap shrink-0 cursor-pointer">
+          <i data-lucide="folder-git-2" class="w-4 h-4 shrink-0"></i>
+          <span>Bot Automation Files</span>
         </button>
       </nav>
 
-      <!-- Right: GitHub Sync & JSON Backup / Restore -->
-      <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
-        <button onclick="openGithubSyncModal()" id="header-gh-sync-btn" title="Connect to your private GitHub repository" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold transition cursor-pointer">
-          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
-          <span id="header-gh-sync-label">GitHub Sync</span>
-        </button>
-        <button onclick="exportWorkspaceBackup()" title="Save clients &amp; history JSON backup" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium transition cursor-pointer">
-          <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span class="hidden sm:inline">Export JSON</span>
-        </button>
-        <button onclick="triggerImportBackup()" title="Restore clients &amp; history from JSON backup" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium transition cursor-pointer">
-          <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span class="hidden sm:inline">Import JSON</span>
+      <!-- Right: GitHub Sync Action -->
+      <div class="order-2 xl:order-3 flex items-center shrink-0">
+        <button onclick="openGithubSyncModal()" id="header-gh-sync-btn" title="Connect or sync with your private GitHub repository" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold tracking-wide transition cursor-pointer">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5 shrink-0"></i>
+          <span id="header-gh-sync-label" class="max-w-[180px] truncate">GitHub Sync</span>
         </button>
       </div>
+
     </div>
   </header>
 
   <!-- MAIN APP LAYOUT -->
-  <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row min-h-[calc(100vh-58px)]">
+  <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row min-h-[calc(100vh-106px)]">
 
     <!-- Left Sidebar: Client Directory -->
     <aside class="w-full md:w-64 lg:w-72 bg-white border-b md:border-b-0 md:border-r border-slate-200/90 p-3.5 sm:p-4 shrink-0 flex flex-col justify-between">
@@ -262,7 +251,26 @@
 
       <!-- VIEW 1: HISTORICAL RANK DASHBOARD -->
       <section id="view-dashboard" class="space-y-6">
-        <!-- Empty State (Shown when no GitHub or local clients are loaded) -->
+        <!-- Helper Banner: How RankBOT Works -->
+        <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="info" class="w-4 h-4"></i>
+            </div>
+            <div class="space-y-1">
+              <h2 class="text-xs sm:text-sm font-bold text-slate-900">How RankBOT Automation Works</h2>
+              <p class="text-xs text-slate-600 leading-relaxed max-w-4xl">
+                Every <strong>Monday at 8:00 AM UTC</strong>, GitHub Actions runs <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">rank_tracker.py</code> in the cloud using each client's <strong>5-digit US ZIP + City UULE</strong> via Serper.dev, emails branded HTML reports from <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">report@jmenezdesigns.com</code>, and logs results to <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">rank_history.csv</code>. Adding or editing a client here automatically updates <code class="text-indigo-700 bg-white px-1.5 py-0.5 rounded border border-indigo-100">clients.json</code> in GitHub without using any search credits.
+              </p>
+            </div>
+          </div>
+          <button onclick="switchTab('export')" class="self-start lg:self-center shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="folder-git-2" class="w-3.5 h-3.5"></i>
+            <span>View Repo Architecture</span>
+          </button>
+        </div>
+
+        <!-- Empty State -->
         <div id="dashboard-empty-state" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
           <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 border border-indigo-100">
             <i data-lucide="radar" class="w-7 h-7"></i>
@@ -532,11 +540,11 @@
             <div class="space-y-1.5">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-500/30">
                 <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
-                <span>GitHub Repo Sync: rank-tracking-bot (UI: rank-bot-dashboard)</span>
+                <span>Two-Repo Architecture: rank-bot-dashboard (UI) + rank-tracking-bot (Data &amp; Engine)</span>
               </div>
-              <h2 class="text-xl font-bold tracking-tight">Commit These 3 Files to Your GitHub Repository</h2>
+              <h2 class="text-xl font-bold tracking-tight">System Architecture &amp; Associated Files</h2>
               <p class="text-sm text-slate-300 max-w-3xl">
-                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Use <strong>GitHub Sync</strong> in the top header to push <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> to <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank-tracking-bot</code> in 1 click.
+                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Saving or editing clients in <strong>Client &amp; Keywords</strong> automatically commits <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> to <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank-tracking-bot</code> using zero Serper.dev API credits.
               </p>
             </div>
             <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1 shrink-0">
@@ -545,6 +553,46 @@
               <div class="font-mono text-indigo-300">• EMAIL_SENDER</div>
               <div class="font-mono text-indigo-300">• EMAIL_PASSWORD</div>
             </div>
+          </div>
+        </div>
+
+        <!-- File Map Overview Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">clients.json</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">2-Way Synced</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Master client directory storing business names, domains, 5-digit US ZIP codes, recipient emails, and keyword lists. Auto-pushed when you save a client.
+            </p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">rank_history.csv</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Auto-Generated</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Permanent historical log created and appended every Monday by GitHub Actions. Pulled automatically by this dashboard to draw trend charts and WoW deltas.
+            </p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded">rank_tracker.py</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Python Bot</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Queries Serper.dev with hyper-local ZIP + City UULE parameters, checks Google Map Pack (Top 3) &amp; Organic Top 100, detects cannibalization, and sends client emails.
+            </p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">weekly_scan.yml</span>
+              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Cron Workflow</span>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              GitHub Actions scheduler (<code class="text-[11px]">.github/workflows/weekly_scan.yml</code>) that triggers the Python tracker every Monday at 8:00 AM UTC and commits CSV updates.
+            </p>
           </div>
         </div>
 
@@ -716,10 +764,10 @@
       const label = document.getElementById('header-gh-sync-label');
       if (!btn || !label) return;
       if (state.ghConfig.owner && state.ghConfig.token) {
-        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold transition cursor-pointer';
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold tracking-wide transition cursor-pointer';
         label.textContent = `${state.ghConfig.owner}/${state.ghConfig.repo}`;
       } else {
-        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold transition cursor-pointer';
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold tracking-wide transition cursor-pointer';
         label.textContent = 'GitHub Sync';
       }
     }
@@ -832,7 +880,6 @@
       if (interactive) setGhStatus('Checking repository access and fetching files...', 'info');
 
       try {
-        // Step 1: Verify repo visibility first to distinguish token scope vs missing file
         const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
           headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
         });
@@ -840,7 +887,6 @@
           throw new Error(`Cannot access ${owner}/${repo} (HTTP ${repoRes.status}). Check that your Fine-Grained Token Resource Owner is set to "${owner}" and has Contents: Read & Write permission.`);
         }
 
-        // Step 2: Fetch clients.json & rank_history.csv
         const clientsFile = await fetchGithubFile(owner, repo, 'clients.json', token);
         const historyFile = await fetchGithubFile(owner, repo, 'rank_history.csv', token);
 
@@ -854,7 +900,6 @@
         const remoteClients = JSON.parse(clientsFile.content);
         const csvRows = historyFile ? parseCsvRows(historyFile.content) : [];
 
-        // Group rank_history.csv rows by domain -> date -> keyword
         const historyByDomain = {};
         csvRows.forEach(r => {
           const dom = normalizeDomain(r.domain);
@@ -878,7 +923,6 @@
           };
         });
 
-        // Merge remote clients with existing client IDs & historical scans
         const existingMap = new Map(state.clients.map(c => [normalizeDomain(c.domain), c]));
         state.clients = (Array.isArray(remoteClients) ? remoteClients : []).map((rc, idx) => {
           const dom = normalizeDomain(rc.domain);
@@ -974,64 +1018,6 @@
         return false;
       }
     };
-    window.handleSaveClient = async function(event) {
-      event.preventDefault();
-      const id = document.getElementById('cfg-client-id').value;
-      const name = document.getElementById('cfg-name').value.trim();
-      const domain = normalizeDomain(document.getElementById('cfg-domain').value);
-      const city_state = document.getElementById('cfg-city-state').value.trim().replace(/,\s*(united states|usa|us)$/i, '');
-      const zip_code = document.getElementById('cfg-zip-code').value.trim();
-      const email = document.getElementById('cfg-email').value.trim();
-      const keywords = getCurrentFormKeywords().map(k => k.trim()).filter(Boolean);
-
-      if (!/^\d{5}$/.test(zip_code)) {
-        showToast('Invalid ZIP Code', 'Please enter a valid 5-digit US ZIP code (e.g., 32408).', 'warning');
-        return;
-      }
-      if (!keywords.length) {
-        showToast('Missing Keywords', 'Please enter at least one target keyword.', 'warning');
-        return;
-      }
-
-      const hasGithub = Boolean(state.ghConfig.owner && state.ghConfig.token);
-
-      if (id) {
-        const existing = state.clients.find(c => c.id === id);
-        if (existing) {
-          existing.name = name;
-          existing.domain = domain;
-          existing.city_state = city_state;
-          existing.zip_code = zip_code;
-          existing.email = email;
-          existing.keywords = keywords;
-          state.activeClientId = existing.id;
-        }
-        if (!hasGithub) showToast('Client Updated Locally', `${name} (ZIP ${zip_code}) saved. Connect GitHub Sync to push.`, 'success');
-      } else {
-        const newId = 'client-' + Date.now();
-        state.clients.push({
-          id: newId,
-          name,
-          domain,
-          city_state,
-          zip_code,
-          email,
-          keywords,
-          scans: []
-        });
-        state.activeClientId = newId;
-        if (!hasGithub) showToast('Client Added Locally', `${name} added. Connect GitHub Sync to push to rank-tracking-bot.`, 'success');
-      }
-
-      state.isCreatingNew = false;
-      state.activeTab = 'dashboard';
-      saveState();
-      renderAll();
-
-      if (hasGithub) {
-        await window.pushClientsToGithub(true);
-      }
-    };
 
     // ===================================================================
     // SIDEBAR & NAVIGATION
@@ -1118,61 +1104,6 @@
       state.activeTab = 'setup';
       populateSetupForm(null);
       renderAll();
-    };
-
-    // ===================================================================
-    // JSON WORKSPACE BACKUP & RESTORE
-    // ===================================================================
-    window.exportWorkspaceBackup = function() {
-      const payload = JSON.stringify(state.clients, null, 2);
-      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `rankbot-usa-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      showToast('Workspace Backup Exported', 'Saved clients and scan history to JSON.', 'success');
-    };
-
-    window.triggerImportBackup = function() {
-      document.getElementById('import-json-input').click();
-    };
-
-    window.handleImportJsonFile = function(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (!Array.isArray(imported) || imported.length === 0) throw new Error('Invalid JSON structure');
-          state.clients = imported.map((c, idx) => ({
-            id: c.id || `client-imported-${Date.now()}-${idx}`,
-            name: c.name || 'Unnamed Client',
-            domain: normalizeDomain(c.domain || 'example.com'),
-            city_state: c.city_state || 'Panama City, Florida',
-            zip_code: String(c.zip_code || '32408'),
-            email: c.email || 'client@example.com',
-            keywords: Array.isArray(c.keywords) && c.keywords.length ? c.keywords : ['web design agency'],
-            scans: Array.isArray(c.scans) ? c.scans : []
-          }));
-          state.activeClientId = state.clients[0].id;
-          state.isCreatingNew = false;
-          state.activeTab = 'dashboard';
-          saveState();
-          renderAll();
-          showToast('Workspace Restored', `Loaded ${state.clients.length} client(s) from backup.`, 'success');
-        } catch (err) {
-          showToast('Import Failed', 'Please select a valid RankBOT JSON backup file.', 'warning');
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsText(file);
     };
 
     // ===================================================================
@@ -1576,11 +1507,7 @@
       document.getElementById('email-modal-body').innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs text-slate-800">
           <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-            <img src="./jmenezdesigns%20logo-4%201080p.png" alt="J.Menez Digital Designs" class="h-9 w-auto object-contain" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
-            <div class="hidden">
-              <span style="font-size:18px;font-weight:900;color:#070b5c;">J.MENEZ</span>
-              <span style="font-size:11px;font-weight:700;color:#065f46;background:#d1fae5;padding:2px 7px;border-radius:4px;margin-left:4px;">DIGITAL DESIGNS</span>
-            </div>
+            <img src="./jmenezdesigns%20logo-4%201080p.png" alt="Agency Logo" class="h-9 w-auto object-contain" onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='./logo.png';}else{this.style.display='none';}" />
             <span class="text-[11px] font-semibold text-slate-400">Automated Weekly SEO Report</span>
           </div>
           <h2 class="text-lg font-bold text-slate-900 mb-1">Weekly SEO Rank Report — ${escapeHtml(client.name)} (${escapeHtml(client.domain)})</h2>
@@ -1731,7 +1658,7 @@
       renderKeywordInputs(current);
     };
 
-    window.handleSaveClient = function(event) {
+    window.handleSaveClient = async function(event) {
       event.preventDefault();
       const id = document.getElementById('cfg-client-id').value;
       const name = document.getElementById('cfg-name').value.trim();
@@ -1750,6 +1677,8 @@
         return;
       }
 
+      const hasGithub = Boolean(state.ghConfig.owner && state.ghConfig.token);
+
       if (id) {
         const existing = state.clients.find(c => c.id === id);
         if (existing) {
@@ -1761,7 +1690,7 @@
           existing.keywords = keywords;
           state.activeClientId = existing.id;
         }
-        showToast('Client Updated', `${name} (ZIP ${zip_code}) saved.`, 'success');
+        if (!hasGithub) showToast('Client Updated Locally', `${name} (ZIP ${zip_code}) saved. Connect GitHub Sync to push.`, 'success');
       } else {
         const newId = 'client-' + Date.now();
         state.clients.push({
@@ -1775,13 +1704,17 @@
           scans: []
         });
         state.activeClientId = newId;
-        showToast('Client Added', `${name} added. Push clients.json to GitHub to run Monday scans.`, 'success');
+        if (!hasGithub) showToast('Client Added Locally', `${name} added. Connect GitHub Sync to push to rank-tracking-bot.`, 'success');
       }
 
       state.isCreatingNew = false;
       state.activeTab = 'dashboard';
       saveState();
       renderAll();
+
+      if (hasGithub) {
+        await window.pushClientsToGithub(true);
+      }
     };
 
     window.cancelEditForm = function() {
@@ -2049,12 +1982,12 @@
         const view = document.getElementById(`view-${tab}`);
         const badges = btn ? btn.querySelectorAll('span:last-child') : [];
         if (state.activeTab === tab) {
-          btn.className = 'nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer bg-white text-slate-900 shadow-xs';
-          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-indigo-100 text-indigo-800'; });
+          btn.className = 'nav-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-bold tracking-tight transition whitespace-nowrap shrink-0 cursor-pointer bg-indigo-600 text-white shadow-sm shadow-indigo-950/40';
+          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-indigo-500/50 text-white'; });
           view.classList.remove('hidden');
         } else {
-          btn.className = 'nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80';
-          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300'; });
+          btn.className = 'nav-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs sm:text-[13px] font-semibold tracking-tight transition whitespace-nowrap shrink-0 cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80';
+          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-slate-800 text-slate-300'; });
           view.classList.add('hidden');
         }
       });
