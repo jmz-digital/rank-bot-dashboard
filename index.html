@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RankBOT USA — Agency SEO Rank Tracking Bot Studio</title>
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="shortcut icon" href="https://jmz-digital.github.io/rank-bot-dashboard/favicon.ico" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -160,10 +162,10 @@
       <a href="#dashboard" onclick="event.preventDefault(); switchTab('dashboard');" class="flex items-center gap-3.5 min-w-0 group focus:outline-none">
         <div class="h-10 px-2.5 rounded-lg bg-white/95 group-hover:bg-white shadow-xs flex items-center justify-center shrink-0 transition">
           <img
-            src="./jmenezdesigns%20logo-4%201080p.png"
+            src="./logo.jpg"
             alt="Agency Logo"
             class="h-8 w-auto object-contain block"
-            onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='./logo.png';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}"
+            onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='https://jmz-digital.github.io/rank-bot-dashboard/logo.jpg';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}"
           />
           <div class="hidden w-7 h-7 rounded-md bg-indigo-600 text-white flex items-center justify-center">
             <i data-lucide="radar" class="w-4 h-4"></i>
@@ -1488,7 +1490,7 @@
       document.getElementById('email-modal-body').innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs text-slate-800">
           <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
-            <img src="./jmenezdesigns%20logo-4%201080p.png" alt="Agency Logo" class="h-9 w-auto object-contain" onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='./logo.png';}else{this.style.display='none';}" />
+            <img src="./logo.jpg" alt="Agency Logo" class="h-9 w-auto object-contain" onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='https://jmz-digital.github.io/rank-bot-dashboard/logo.jpg';}else{this.style.display='none';}" />
             <span class="text-[11px] font-semibold text-slate-400">Automated Weekly SEO Report</span>
           </div>
           <h2 class="text-lg font-bold text-slate-900 mb-1">Weekly SEO Rank Report — ${escapeHtml(client.name)} (${escapeHtml(client.domain)})</h2>
