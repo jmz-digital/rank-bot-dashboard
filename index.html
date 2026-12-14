@@ -851,6 +851,70 @@
           return;
         }
 
+        const remoteClients = JSON.parse(clientsFile.content);
+        const csvRows = historyFile ? parseCsvRows(historyFile.content) : [];
+
+        // Group rank_history.csv rows by domain -> date -> keyword
+        const historyByDomain = {};
+        csvRows.forEach(r => {
+          const dom = normalizeDomain(r.domain);
+          if (!dom || !r.date || !r.keyword) return;
+          if (!historyByDomain[dom]) historyByDomain[dom] = {};
+          if (!historyByDomain[dom][r.date]) historyByDomain[dom][r.date] = {};
+
+          const rankNum = /^\d+$/.test(String(r.rank)) ? parseInt(r.rank, 10) : null;
+          const mpMatch = String(r.map_pack || '').match(/\d+/);
+          const mapPackNum = mpMatch ? parseInt(mpMatch[0], 10) : null;
+          const allUrls = String(r.all_matching_urls || '')
+            .split('|')
+            .map(s => s.replace(/^#\d+\s*\((.+)\)$/, '$1').trim())
+            .filter(Boolean);
+
+          historyByDomain[dom][r.date][r.keyword] = {
+            rank: rankNum,
+            mapPackRank: mapPackNum,
+            url: r.primary_url || 'N/A',
+            allUrls: allUrls.length ? allUrls : (r.primary_url && r.primary_url !== 'N/A' ? [r.primary_url] : [])
+          };
+        });
+
+        // Merge remote clients with existing client IDs & historical scans
+        const existingMap = new Map(state.clients.map(c => [normalizeDomain(c.domain), c]));
+        state.clients = (Array.isArray(remoteClients) ? remoteClients : []).map((rc, idx) => {
+          const dom = normalizeDomain(rc.domain);
+          const prev = existingMap.get(dom);
+          const dateMap = historyByDomain[dom] || {};
+          const sortedDates = Object.keys(dateMap).sort();
+          const scans = sortedDates.map(d => ({ date: d, results: dateMap[d] }));
+
+          return {
+            id: prev ? prev.id : `client-gh-${Date.now()}-${idx}`,
+            name: rc.name || dom,
+            domain: dom,
+            city_state: rc.city_state || '',
+            zip_code: String(rc.zip_code || ''),
+            email: rc.email || '',
+            keywords: Array.isArray(rc.keywords) ? rc.keywords : [],
+            scans: scans.length ? scans : (prev ? prev.scans.filter(s => !s.simulated) : [])
+          };
+        });
+
+        if (!state.clients.find(c => c.id === state.activeClientId)) {
+          state.activeClientId = state.clients[0]?.id || null;
+        }
+
+        saveState();
+        renderAll();
+
+        const msg = `Loaded ${state.clients.length} client(s) & ${csvRows.length} history row(s) from ${owner}/${repo}.`;
+        if (interactive) setGhStatus(escapeHtml(msg), 'success');
+        showToast('GitHub Sync Complete', msg, 'success');
+      } catch (err) {
+        if (interactive) setGhStatus(`Sync failed: ${escapeHtml(err.message)}`, 'error');
+        else showToast('GitHub Auto-Sync Failed', err.message, 'warning');
+      }
+    };
+
     window.pushClientsToGithub = async function(silent = false) {
       const ownerInput = document.getElementById('gh-owner');
       const repoInput = document.getElementById('gh-repo');
