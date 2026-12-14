@@ -129,15 +129,15 @@
             <input type="text" id="gh-owner" placeholder="e.g., jmz-digital" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label for="gh-repo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Repository Name *</label>
-            <input type="text" id="gh-repo" value="rank-track-bot" placeholder="rank-track-bot" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="gh-repo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Bot Data Repository *</label>
+            <input type="text" id="gh-repo" value="rank-tracking-bot" placeholder="rank-tracking-bot" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
         </div>
         <div>
           <label for="gh-token" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Fine-Grained Personal Access Token *</label>
           <input type="password" id="gh-token" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
-            Stored <strong>only in your local browser</strong>. Set Resource Owner to your account/org, scope to <code>rank-track-bot</code>, and set <strong>Contents: Read &amp; Write</strong>.
+            Stored <strong>only in your local browser</strong>. Set Resource Owner to your account/org, scope to <code>rank-tracking-bot</code>, and set <strong>Contents: Read &amp; Write</strong>.
           </p>
         </div>
         <div id="gh-sync-status-box" class="hidden rounded-xl p-3 text-xs bg-slate-50 border border-slate-200 text-slate-600"></div>
@@ -532,11 +532,11 @@
             <div class="space-y-1.5">
               <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-500/30">
                 <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
-                <span>GitHub Repo Sync: rank-track-bot</span>
+                <span>GitHub Repo Sync: rank-tracking-bot (UI: rank-bot-dashboard)</span>
               </div>
               <h2 class="text-xl font-bold tracking-tight">Commit These 3 Files to Your GitHub Repository</h2>
               <p class="text-sm text-slate-300 max-w-3xl">
-                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Use <strong>GitHub Sync</strong> in the top header to push <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> in 1 click.
+                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Use <strong>GitHub Sync</strong> in the top header to push <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> to <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">rank-tracking-bot</code> in 1 click.
               </p>
             </div>
             <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1 shrink-0">
@@ -623,14 +623,16 @@
       activeClientId: null,
       activeTab: 'dashboard',
       isCreatingNew: false,
-      ghConfig: { owner: '', repo: 'rank-track-bot', token: '' }
+      ghConfig: { owner: '', repo: 'rank-tracking-bot', token: '' }
     };
 
     function loadState() {
       try {
         const ghRaw = localStorage.getItem(GH_CONFIG_KEY) || localStorage.getItem('rankpulse_usa_gh_sync_v1');
         if (ghRaw) {
-          state.ghConfig = { ...state.ghConfig, ...JSON.parse(ghRaw) };
+          const parsedGh = JSON.parse(ghRaw);
+          if (parsedGh.repo === 'rank-track-bot') parsedGh.repo = 'rank-tracking-bot';
+          state.ghConfig = { ...state.ghConfig, ...parsedGh };
           saveGhConfig();
         }
       } catch (e) { console.error(e); }
@@ -724,7 +726,7 @@
 
     window.openGithubSyncModal = function() {
       document.getElementById('gh-owner').value = state.ghConfig.owner || '';
-      document.getElementById('gh-repo').value = state.ghConfig.repo || 'rank-track-bot';
+      document.getElementById('gh-repo').value = state.ghConfig.repo || 'rank-tracking-bot';
       document.getElementById('gh-token').value = state.ghConfig.token || '';
       const statusBox = document.getElementById('gh-sync-status-box');
       statusBox.classList.add('hidden');
@@ -815,7 +817,7 @@
       const tokenInput = document.getElementById('gh-token');
 
       const owner = (interactive && ownerInput ? ownerInput.value : state.ghConfig.owner).trim();
-      const repo = (interactive && repoInput ? repoInput.value : state.ghConfig.repo || 'rank-track-bot').trim();
+      const repo = (interactive && repoInput ? repoInput.value : state.ghConfig.repo || 'rank-tracking-bot').trim();
       const token = (interactive && tokenInput ? tokenInput.value : state.ghConfig.token).trim();
 
       if (!owner || !repo || !token) {
@@ -849,80 +851,24 @@
           return;
         }
 
-        const remoteClients = JSON.parse(clientsFile.content);
-        if (!Array.isArray(remoteClients)) throw new Error('clients.json must contain a JSON array.');
+    window.pushClientsToGithub = async function(silent = false) {
+      const ownerInput = document.getElementById('gh-owner');
+      const repoInput = document.getElementById('gh-repo');
+      const tokenInput = document.getElementById('gh-token');
 
-        const csvRows = historyFile ? parseCsvRows(historyFile.content) : [];
-
-        state.clients = remoteClients.map((rc, idx) => {
-          const dom = normalizeDomain(rc.domain);
-          const clientRows = csvRows.filter(r => normalizeDomain(r.domain) === dom);
-          const dates = Array.from(new Set(clientRows.map(r => r.date))).sort();
-
-          const scans = dates.map(dateStr => {
-            const rowsForDate = clientRows.filter(r => r.date === dateStr);
-            const results = {};
-            rowsForDate.forEach(r => {
-              const rankNum = /^\d+$/.test(r.rank) ? parseInt(r.rank, 10) : null;
-              const mpMatch = String(r.map_pack || '').match(/(\d+)/);
-              const mpNum = mpMatch ? parseInt(mpMatch[1], 10) : null;
-              const allUrls = r.all_matching_urls
-                ? r.all_matching_urls.split('|').map(u => u.trim()).filter(Boolean)
-                : (r.primary_url && r.primary_url !== 'N/A' ? [r.primary_url] : []);
-              results[r.keyword] = {
-                rank: rankNum,
-                mapPackRank: mpNum,
-                url: r.primary_url || 'N/A',
-                allUrls
-              };
-            });
-            return { date: dateStr, results };
-          });
-
-          return {
-            id: `gh-client-${idx}-${dom}`,
-            name: rc.name || dom,
-            domain: dom,
-            city_state: rc.city_state || 'Panama City, Florida',
-            zip_code: String(rc.zip_code || '32408'),
-            email: rc.email || 'client@example.com',
-            keywords: Array.isArray(rc.keywords) ? rc.keywords : [],
-            scans
-          };
-        });
-
-        if (state.clients.length && !state.clients.some(c => c.id === state.activeClientId)) {
-          state.activeClientId = state.clients[0].id;
-        }
-
-        saveState();
-        renderAll();
-
-        if (interactive) {
-          setGhStatus(`Synced <strong>${state.clients.length} client(s)</strong> and <strong>${csvRows.length} historical rank rows</strong> from GitHub!`, 'success');
-          showToast('GitHub Sync Complete', `Loaded ${state.clients.length} client(s) from ${owner}/${repo}.`, 'success');
-          setTimeout(() => closeGithubSyncModal(), 900);
-        }
-      } catch (err) {
-        console.error('GitHub Sync Error:', err);
-        if (interactive) setGhStatus(escapeHtml(err.message), 'error');
-      }
-    };
-
-    window.pushClientsToGithub = async function() {
-      const owner = document.getElementById('gh-owner').value.trim();
-      const repo = document.getElementById('gh-repo').value.trim() || 'rank-track-bot';
-      const token = document.getElementById('gh-token').value.trim();
+      const owner = (!silent && ownerInput && ownerInput.value ? ownerInput.value : state.ghConfig.owner).trim();
+      const repo = (!silent && repoInput && repoInput.value ? repoInput.value : state.ghConfig.repo || 'rank-tracking-bot').trim();
+      const token = (!silent && tokenInput && tokenInput.value ? tokenInput.value : state.ghConfig.token).trim();
 
       if (!owner || !repo || !token) {
-        setGhStatus('Please enter your GitHub Username/Org, Repository Name, and Personal Access Token.', 'warning');
-        return;
+        if (!silent) setGhStatus('Please enter your GitHub Username/Org, Repository Name, and Personal Access Token.', 'warning');
+        return false;
       }
 
       state.ghConfig = { owner, repo, token };
       saveGhConfig();
       updateHeaderGithubBadge();
-      setGhStatus('Pushing clients.json to GitHub...', 'info');
+      if (!silent) setGhStatus('Pushing clients.json to GitHub...', 'info');
 
       try {
         const existing = await fetchGithubFile(owner, repo, 'clients.json', token);
@@ -955,10 +901,71 @@
           throw new Error(errData.message || `HTTP ${putRes.status}`);
         }
 
-        setGhStatus(`Successfully committed <strong>clients.json</strong> (${exportClients.length} clients) to <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong>!`, 'success');
-        showToast('Pushed clients.json', `Updated ${owner}/${repo} on GitHub.`, 'success');
+        if (!silent) setGhStatus(`Successfully committed <strong>clients.json</strong> (${exportClients.length} clients) to <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong>!`, 'success');
+        showToast('Synced clients.json to GitHub', `Committed ${exportClients.length} client(s) to ${owner}/${repo}.`, 'success');
+        return true;
       } catch (err) {
-        setGhStatus(`Push failed: ${escapeHtml(err.message)}`, 'error');
+        if (!silent) setGhStatus(`Push failed: ${escapeHtml(err.message)}`, 'error');
+        else showToast('GitHub Auto-Push Failed', err.message, 'warning');
+        return false;
+      }
+    };
+    window.handleSaveClient = async function(event) {
+      event.preventDefault();
+      const id = document.getElementById('cfg-client-id').value;
+      const name = document.getElementById('cfg-name').value.trim();
+      const domain = normalizeDomain(document.getElementById('cfg-domain').value);
+      const city_state = document.getElementById('cfg-city-state').value.trim().replace(/,\s*(united states|usa|us)$/i, '');
+      const zip_code = document.getElementById('cfg-zip-code').value.trim();
+      const email = document.getElementById('cfg-email').value.trim();
+      const keywords = getCurrentFormKeywords().map(k => k.trim()).filter(Boolean);
+
+      if (!/^\d{5}$/.test(zip_code)) {
+        showToast('Invalid ZIP Code', 'Please enter a valid 5-digit US ZIP code (e.g., 32408).', 'warning');
+        return;
+      }
+      if (!keywords.length) {
+        showToast('Missing Keywords', 'Please enter at least one target keyword.', 'warning');
+        return;
+      }
+
+      const hasGithub = Boolean(state.ghConfig.owner && state.ghConfig.token);
+
+      if (id) {
+        const existing = state.clients.find(c => c.id === id);
+        if (existing) {
+          existing.name = name;
+          existing.domain = domain;
+          existing.city_state = city_state;
+          existing.zip_code = zip_code;
+          existing.email = email;
+          existing.keywords = keywords;
+          state.activeClientId = existing.id;
+        }
+        if (!hasGithub) showToast('Client Updated Locally', `${name} (ZIP ${zip_code}) saved. Connect GitHub Sync to push.`, 'success');
+      } else {
+        const newId = 'client-' + Date.now();
+        state.clients.push({
+          id: newId,
+          name,
+          domain,
+          city_state,
+          zip_code,
+          email,
+          keywords,
+          scans: []
+        });
+        state.activeClientId = newId;
+        if (!hasGithub) showToast('Client Added Locally', `${name} added. Connect GitHub Sync to push to rank-tracking-bot.`, 'success');
+      }
+
+      state.isCreatingNew = false;
+      state.activeTab = 'dashboard';
+      saveState();
+      renderAll();
+
+      if (hasGithub) {
+        await window.pushClientsToGithub(true);
       }
     };
 
@@ -1746,14 +1753,18 @@
     window.promptDeleteClient = function() {
       const client = getActiveClient();
       if (!client) return;
-      openConfirmModal(`Delete ${client.name}?`, 'This removes the client and all saved scan history from RankBOT.', () => {
+      openConfirmModal(`Delete ${client.name}?`, 'This removes the client from RankBOT and updates clients.json on GitHub if connected.', async () => {
         state.clients = state.clients.filter(c => c.id !== client.id);
         state.activeClientId = state.clients.length ? state.clients[0].id : null;
         state.isCreatingNew = false;
         state.activeTab = 'dashboard';
         saveState();
         renderAll();
-        showToast('Client Removed', `${client.name} deleted.`, 'info');
+        if (state.ghConfig.owner && state.ghConfig.token) {
+          await window.pushClientsToGithub(true);
+        } else {
+          showToast('Client Removed', `${client.name} deleted locally.`, 'info');
+        }
       });
     };
 
@@ -1933,7 +1944,7 @@
         const orig = btnEl.innerHTML;
         btnEl.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Copied!</span>`;
         if (window.lucide) lucide.createIcons();
-        showToast('Copied to Clipboard', 'Paste directly into your rank-track-bot GitHub repository.', 'success');
+        showToast('Copied to Clipboard', 'Paste directly into your rank-tracking-bot GitHub repository.', 'success');
         setTimeout(() => { btnEl.innerHTML = orig; if (window.lucide) lucide.createIcons(); }, 2000);
       } catch (e) {
         showToast('Copy Failed', 'Select the code manually and press Ctrl/Cmd+C.', 'warning');
