@@ -1,0 +1,1999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RankBOT USA — Agency SEO Rank Tracking Bot Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    code, pre { font-family: 'JetBrains Mono', monospace; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Hidden File Input for JSON Restore -->
+  <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJsonFile(event)" />
+
+  <!-- Email Report Preview Modal -->
+  <div id="email-preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <i data-lucide="mail-check" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="email-modal-title" class="text-base font-bold text-slate-900">Weekly Client Email Report Preview</h3>
+            <p id="email-modal-subtitle" class="text-xs text-slate-500">From: SEO Reports &lt;report@jmenezdesigns.com&gt;</p>
+          </div>
+        </div>
+        <button onclick="closeEmailPreviewModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="email-modal-body" class="p-6 overflow-y-auto bg-slate-100/70 flex-1"></div>
+      <div class="px-6 py-3.5 bg-white border-t border-slate-200 flex items-center justify-between">
+        <span class="text-xs text-slate-500">Ready for Monday automated dispatch</span>
+        <button onclick="closeEmailPreviewModal()" class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-xl hover:bg-slate-800 transition cursor-pointer">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyword Weekly History Modal -->
+  <div id="history-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/70">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Weekly Scan Log (USA)</span>
+          <h3 id="modal-keyword-title" class="text-lg font-bold text-slate-900 mt-0.5">Keyword History</h3>
+        </div>
+        <button onclick="closeHistoryModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 max-h-[65vh] overflow-y-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="pb-3 pr-3">Scan Date</th>
+              <th class="pb-3 px-3">Organic Rank</th>
+              <th class="pb-3 px-3">Map Pack</th>
+              <th class="pb-3 px-3">WoW</th>
+              <th class="pb-3 pl-3">Ranking URL</th>
+            </tr>
+          </thead>
+          <tbody id="modal-history-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button onclick="closeHistoryModal()" class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition cursor-pointer">Close Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6">
+      <div class="flex items-start gap-3.5">
+        <div class="p-2.5 rounded-xl bg-rose-100 text-rose-600 shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="confirm-modal-message" class="text-sm text-slate-600 mt-1">Are you sure?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex items-center justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">Cancel</button>
+        <button id="confirm-modal-action-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GitHub 2-Way Sync Modal -->
+  <div id="github-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+            <i data-lucide="git-branch" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">GitHub Repository Sync</h3>
+            <p class="text-xs text-slate-500">Pull live <code class="text-indigo-600">clients.json</code> &amp; <code class="text-indigo-600">rank_history.csv</code> into RankBOT</p>
+          </div>
+        </div>
+        <button onclick="closeGithubSyncModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="gh-owner" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">GitHub Username / Org *</label>
+            <input type="text" id="gh-owner" placeholder="e.g., jmz-digital" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="gh-repo" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Repository Name *</label>
+            <input type="text" id="gh-repo" value="rank-track-bot" placeholder="rank-track-bot" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div>
+          <label for="gh-token" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1">Fine-Grained Personal Access Token *</label>
+          <input type="password" id="gh-token" placeholder="github_pat_..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+            Stored <strong>only in your local browser</strong>. Set Resource Owner to your account/org, scope to <code>rank-track-bot</code>, and set <strong>Contents: Read &amp; Write</strong>.
+          </p>
+        </div>
+        <div id="gh-sync-status-box" class="hidden rounded-xl p-3 text-xs bg-slate-50 border border-slate-200 text-slate-600"></div>
+        <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+          <button type="button" onclick="pullFromGithub(true)" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>Pull Live Data from GitHub</span>
+          </button>
+          <button type="button" onclick="pushClientsToGithub()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>Push clients.json to GitHub</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP STICKY HEADER -->
+  <header class="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
+      <!-- Left: Agency Logo & RankBOT Identity -->
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="bg-white rounded-xl px-2.5 py-1 shadow-xs border border-slate-200/80 flex items-center justify-center shrink-0">
+          <img
+            src="./jmenezdesigns%20logo-4%201080p.png"
+            alt="J.Menez Digital Designs"
+            class="h-8 sm:h-9 w-auto object-contain block"
+            onerror="if(!this.dataset.triedAlt){this.dataset.triedAlt='1';this.src='./logo.png';}else{this.style.display='none';this.nextElementSibling.classList.remove('hidden');}"
+          />
+          <div class="hidden flex items-center gap-1.5 py-0.5 px-1">
+            <span class="font-black text-sm tracking-tight text-[#070b5c]">J.MENEZ</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900">Digital Designs</span>
+          </div>
+        </div>
+        <div class="leading-tight hidden sm:block border-l border-slate-700/80 pl-3">
+          <div class="flex items-center gap-1.5">
+            <span class="font-bold text-xs tracking-tight text-white">RankBOT</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">USA</span>
+          </div>
+          <span class="text-[11px] text-slate-400 block">Agency Rank Bot Studio</span>
+        </div>
+      </div>
+
+      <!-- Center: Navigation Pages with Live Data Badges -->
+      <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <button onclick="switchTab('dashboard')" id="nav-btn-dashboard" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+          <i data-lucide="line-chart" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Historical Rank Dashboard</span>
+          <span id="nav-badge-scans" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">0w</span>
+        </button>
+        <button onclick="switchTab('setup')" id="nav-btn-setup" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Bot Setup &amp; Client Config</span>
+          <span id="nav-badge-keywords" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">0 kw</span>
+        </button>
+        <button onclick="switchTab('export')" id="nav-btn-export" class="nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer">
+          <i data-lucide="folder-git-2" class="w-3.5 h-3.5 shrink-0"></i>
+          <span>Export GitHub Bot Files</span>
+          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300">3 files</span>
+        </button>
+      </nav>
+
+      <!-- Right: GitHub Sync & JSON Backup / Restore -->
+      <div class="order-2 lg:order-3 flex items-center gap-2 shrink-0">
+        <button onclick="openGithubSyncModal()" id="header-gh-sync-btn" title="Connect to your private GitHub repository" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold transition cursor-pointer">
+          <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+          <span id="header-gh-sync-label">GitHub Sync</span>
+        </button>
+        <button onclick="exportWorkspaceBackup()" title="Save clients &amp; history JSON backup" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium transition cursor-pointer">
+          <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-400"></i>
+          <span class="hidden sm:inline">Export JSON</span>
+        </button>
+        <button onclick="triggerImportBackup()" title="Restore clients &amp; history from JSON backup" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium transition cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span class="hidden sm:inline">Import JSON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP LAYOUT -->
+  <div class="max-w-[1440px] mx-auto flex flex-col md:flex-row min-h-[calc(100vh-58px)]">
+
+    <!-- Left Sidebar: Client Directory -->
+    <aside class="w-full md:w-64 lg:w-72 bg-white border-b md:border-b-0 md:border-r border-slate-200/90 p-3.5 sm:p-4 shrink-0 flex flex-col justify-between">
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Clients</span>
+            <span id="sidebar-client-count" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">0</span>
+          </div>
+          <button onclick="startNewClient()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition cursor-pointer">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Add Client</span>
+          </button>
+        </div>
+        <div id="sidebar-client-list" class="flex md:flex-col gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0 max-h-[60vh] md:overflow-y-auto"></div>
+      </div>
+
+      <div class="hidden md:block mt-6 pt-4 border-t border-slate-100 space-y-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Cron Schedule</span>
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-600">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Active
+            </span>
+          </div>
+          <p class="text-xs font-medium text-slate-700">Mondays • 8:00 AM UTC</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            Hyper-local <strong>USA ZIP + City UULE</strong> targeting (<code class="text-[10px] text-indigo-600">gl: us</code>). Sends from <code class="text-[10px] text-indigo-600">report@jmenezdesigns.com</code>.
+          </p>
+        </div>
+        <button onclick="promptClearCache()" class="w-full py-2 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1.5 transition cursor-pointer">
+          <i data-lucide="trash" class="w-3.5 h-3.5"></i>
+          <span>Clear Local Cache</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+
+      <!-- VIEW 1: HISTORICAL RANK DASHBOARD -->
+      <section id="view-dashboard" class="space-y-6">
+        <!-- Empty State (Shown when no GitHub or local clients are loaded) -->
+        <div id="dashboard-empty-state" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-xs p-8 sm:p-12 text-center max-w-2xl mx-auto my-6">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4 border border-indigo-100">
+            <i data-lucide="radar" class="w-7 h-7"></i>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Welcome to RankBOT USA</h2>
+          <p class="text-sm text-slate-500 mt-2 max-w-md mx-auto leading-relaxed">
+            No client profiles are loaded in this browser yet. Pull your live <code class="text-indigo-600 bg-slate-100 px-1.5 py-0.5 rounded text-xs">clients.json</code> &amp; <code class="text-indigo-600 bg-slate-100 px-1.5 py-0.5 rounded text-xs">rank_history.csv</code> from GitHub, or create your first US client profile.
+          </p>
+          <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button onclick="openGithubSyncModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 inline-flex items-center justify-center gap-2 transition cursor-pointer">
+              <i data-lucide="git-branch" class="w-4 h-4"></i>
+              <span>Connect GitHub Repo</span>
+            </button>
+            <button onclick="startNewClient()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-sm font-semibold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+              <i data-lucide="plus" class="w-4 h-4 text-indigo-600"></i>
+              <span>Add First Client</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Client Dashboard Content -->
+        <div id="dashboard-active-content" class="space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 id="dash-client-name" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">Client Name</h1>
+                <a id="dash-client-domain-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="globe" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span id="dash-client-domain">example.com</span>
+                  <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i>
+                </a>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/70 text-[11px] font-semibold">
+                  🇺🇸 USA ZIP Local SERP
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs sm:text-sm text-slate-500">
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-4 h-4 text-slate-400"></i>
+                  <span id="dash-client-city">Panama City, Florida 32408, United States</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="mail" class="w-4 h-4 text-slate-400"></i>
+                  <span>Reports to: <strong id="dash-client-email" class="font-semibold text-slate-700">client@example.com</strong></span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="calendar-check" class="w-4 h-4 text-slate-400"></i>
+                  <span>Last scan: <strong id="dash-last-scan" class="font-semibold text-slate-700">—</strong></span>
+                </span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button onclick="switchTab('setup')" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="pencil" class="w-4 h-4 text-slate-500"></i>
+                <span>Edit Client</span>
+              </button>
+              <button onclick="openCurrentEmailPreview()" class="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="eye" class="w-4 h-4 text-slate-500"></i>
+                <span>Preview Email</span>
+              </button>
+              <button onclick="simulateWeeklyScan()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm shadow-indigo-600/20 flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                <span>Simulate Weekly Scan</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Average Rank</span>
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2.5">
+                <span id="kpi-avg-pos" class="text-2xl sm:text-3xl font-bold text-slate-900">—</span>
+                <span id="kpi-avg-delta" class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">— 0.0</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Across <span id="kpi-total-kw">0</span> tracked keywords</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Google Map Pack (Top 3)</span>
+                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="map-pinned" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpi-mappack" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                <span class="text-sm text-slate-400 font-medium">/ <span class="kpi-kw-denom">0</span></span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Local 3-Pack &amp; Top 3 visibility</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Google's Page 1 (Top 10 SERP)</span>
+                <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                  <i data-lucide="layout-list" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpi-top10" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                <span class="text-sm text-slate-400 font-medium">/ <span class="kpi-kw-denom">0</span></span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Organic positions #1–#10</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Cannibalization / URL Alerts</span>
+                <div id="kpi-alert-icon-bg" class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div class="mt-3 flex items-baseline gap-2">
+                <span id="kpi-alerts" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+                <span id="kpi-alert-badge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">All Clean</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1.5">Multi-URL collisions or page swaps</p>
+            </div>
+          </div>
+
+          <!-- Trend Chart -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Weekly Organic Rank Trajectory (#1 at Top)</h2>
+                <p class="text-xs text-slate-500">Click any keyword in the legend below to isolate or toggle its historical trend line.</p>
+              </div>
+              <div id="chart-weeks-actions" class="flex flex-wrap items-center gap-2 self-start">
+                <span id="chart-weeks-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+                  <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                  <span>0 Weeks Recorded</span>
+                </span>
+              </div>
+            </div>
+            <div class="relative w-full h-72 sm:h-80">
+              <canvas id="rankTrendChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Keyword Table -->
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-200/80">
+              <h2 class="text-base font-bold text-slate-900">Tracked Keywords &amp; Local SERP Diagnostics</h2>
+              <p class="text-xs text-slate-500">Organic Top 100 position, Google Map Pack 3-Pack status, week-over-week movement, and cannibalization alerts.</p>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3.5 px-5">Target Keyword</th>
+                    <th class="py-3.5 px-4">SERP Rank</th>
+                    <th class="py-3.5 px-4">WoW Change</th>
+                    <th class="py-3.5 px-4">Map Pack (Top 3)</th>
+                    <th class="py-3.5 px-4">Ranking URL &amp; Diagnostics</th>
+                    <th class="py-3.5 px-5 text-right">Weekly Log</th>
+                  </tr>
+                </thead>
+                <tbody id="keyword-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: BOT SETUP & CLIENT CONFIG -->
+      <section id="view-setup" class="hidden max-w-3xl mx-auto">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span id="form-mode-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-100 text-indigo-700">Editing US Client Profile</span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-200/70 text-slate-700">🇺🇸 United States + ZIP UULE</span>
+              </div>
+              <h2 id="form-heading" class="text-lg font-bold text-slate-900">RankBOT Client &amp; Weekly Scan Configuration</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Configure your US client's domain, city/state, 5-digit ZIP code, report email, and keywords.</p>
+            </div>
+            <button id="delete-client-btn" type="button" onclick="promptDeleteClient()" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Delete Client</span>
+            </button>
+          </div>
+
+          <form id="client-config-form" onsubmit="handleSaveClient(event)" class="p-6 space-y-6">
+            <input type="hidden" id="cfg-client-id" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label for="cfg-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Client Business Name *</label>
+                <input type="text" id="cfg-name" required placeholder="e.g., Panama City Seamless Gutters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+              <div>
+                <label for="cfg-domain" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Website URL / Root Domain *</label>
+                <input type="text" id="cfg-domain" required placeholder="e.g., pcseamlessgutters.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                <p class="text-[11px] text-slate-400 mt-1">Auto-cleaned (strips https:// and www.)</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+              <div class="sm:col-span-2">
+                <label for="cfg-city-state" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Target City &amp; State (USA) *</label>
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  </div>
+                  <input type="text" id="cfg-city-state" required placeholder="e.g., Panama City, Florida" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Combined with ZIP code for Google's canonical UULE location</p>
+              </div>
+              <div>
+                <label for="cfg-zip-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Target ZIP Code *</label>
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="navigation" class="w-4 h-4"></i>
+                  </div>
+                  <input type="text" id="cfg-zip-code" required pattern="\d{5}" maxlength="5" inputmode="numeric" placeholder="e.g., 32408" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">5-digit US ZIP for "near me"</p>
+              </div>
+            </div>
+
+            <div>
+              <label for="cfg-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Recipient Email Address *</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="mail" class="w-4 h-4"></i>
+                </div>
+                <input type="email" id="cfg-email" required placeholder="client@domain.com" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Receives weekly HTML rank report every Monday from <code>report@jmenezdesigns.com</code></p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-700">Target Keywords (<span id="kw-slot-count">5</span> Active) *</label>
+                  <p class="text-xs text-slate-500">Exact Google search phrases tracked weekly from your client's ZIP code.</p>
+                </div>
+                <button type="button" onclick="addKeywordInput()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Add Keyword</span>
+                </button>
+              </div>
+              <div id="keyword-inputs-container" class="space-y-2.5"></div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+              <button type="button" onclick="cancelEditForm()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium transition cursor-pointer">Cancel</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save Client &amp; View Dashboard</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 3: EXPORT GITHUB BOT FILES -->
+      <section id="view-export" class="hidden space-y-6">
+        <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-300 text-xs font-semibold border border-indigo-500/30">
+                <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                <span>GitHub Repo Sync: rank-track-bot</span>
+              </div>
+              <h2 class="text-xl font-bold tracking-tight">Commit These 3 Files to Your GitHub Repository</h2>
+              <p class="text-sm text-slate-300 max-w-3xl">
+                Synced with all <strong id="export-client-total" class="text-white">0</strong> clients (including 5-digit US ZIP codes). Use <strong>GitHub Sync</strong> in the top header to push <code class="text-indigo-300 bg-slate-800 px-1.5 py-0.5 rounded">clients.json</code> in 1 click.
+              </p>
+            </div>
+            <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1 shrink-0">
+              <div class="font-semibold text-slate-200 mb-1">Required GitHub Secrets:</div>
+              <div class="font-mono text-indigo-300">• SERP_API_KEY</div>
+              <div class="font-mono text-indigo-300">• EMAIL_SENDER</div>
+              <div class="font-mono text-indigo-300">• EMAIL_PASSWORD</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- File 1: clients.json -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono text-xs font-semibold">JSON</span>
+              <span class="font-mono text-sm font-bold text-slate-800">clients.json</span>
+              <span class="text-xs text-slate-500 hidden sm:inline">— Includes 5-digit zip_code + city_state for hyper-local Serper UULE</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="downloadCodeFile('clients.json', 'code-clients-json')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download File</span>
+              </button>
+              <button onclick="copyCodeBlock('code-clients-json', this)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy Code</span>
+              </button>
+            </div>
+          </div>
+          <pre id="code-clients-json" class="p-5 text-xs leading-relaxed bg-slate-950 text-slate-100 overflow-x-auto max-h-80"></pre>
+        </div>
+
+        <!-- File 2: rank_tracker.py -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-mono text-xs font-semibold">PYTHON</span>
+              <span class="font-mono text-sm font-bold text-slate-800">rank_tracker.py</span>
+              <span class="text-xs text-slate-500 hidden sm:inline">— Passes ZIP + City UULE to Serper &amp; emails branded reports</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="downloadCodeFile('rank_tracker.py', 'code-rank-tracker')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download File</span>
+              </button>
+              <button onclick="copyCodeBlock('code-rank-tracker', this)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy Code</span>
+              </button>
+            </div>
+          </div>
+          <pre id="code-rank-tracker" class="p-5 text-xs leading-relaxed bg-slate-950 text-slate-100 overflow-x-auto max-h-96"></pre>
+        </div>
+
+        <!-- File 3: .github/workflows/weekly_scan.yml -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-xs font-semibold">YAML</span>
+              <span class="font-mono text-sm font-bold text-slate-800">.github/workflows/weekly_scan.yml</span>
+              <span class="text-xs text-slate-500 hidden sm:inline">— Runs Mondays at 8:00 AM UTC &amp; commits rank_history.csv</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="downloadCodeFile('weekly_scan.yml', 'code-weekly-yml')" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Download File</span>
+              </button>
+              <button onclick="copyCodeBlock('code-weekly-yml', this)" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copy Code</span>
+              </button>
+            </div>
+          </div>
+          <pre id="code-weekly-yml" class="p-5 text-xs leading-relaxed bg-slate-950 text-slate-100 overflow-x-auto max-h-80"></pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rankbot_usa_v3_clients';
+    const GH_CONFIG_KEY = 'rankbot_usa_gh_sync_v1';
+    let rankChartInstance = null;
+    const CHART_COLORS = ['#4f46e5', '#059669', '#0284c7', '#d97706', '#e11d48', '#7c3aed', '#0d9488', '#ea580c'];
+
+    let state = {
+      clients: [],
+      activeClientId: null,
+      activeTab: 'dashboard',
+      isCreatingNew: false,
+      ghConfig: { owner: '', repo: 'rank-track-bot', token: '' }
+    };
+
+    function loadState() {
+      try {
+        const ghRaw = localStorage.getItem(GH_CONFIG_KEY) || localStorage.getItem('rankpulse_usa_gh_sync_v1');
+        if (ghRaw) {
+          state.ghConfig = { ...state.ghConfig, ...JSON.parse(ghRaw) };
+          saveGhConfig();
+        }
+      } catch (e) { console.error(e); }
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('rankpulse_usa_v3_clients');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.clients = parsed;
+            state.activeClientId = parsed[0].id;
+            saveState();
+            return;
+          }
+        }
+      } catch (e) { console.error(e); }
+
+      state.clients = [];
+      state.activeClientId = null;
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.clients)); } catch (e) { console.error(e); }
+    }
+
+    function saveGhConfig() {
+      try { localStorage.setItem(GH_CONFIG_KEY, JSON.stringify(state.ghConfig)); } catch (e) { console.error(e); }
+    }
+
+    function getActiveClient() {
+      if (!state.clients.length) return null;
+      return state.clients.find(c => c.id === state.activeClientId) || state.clients[0];
+    }
+
+    function normalizeDomain(input) {
+      return String(input || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^https?:\/\//, '')
+        .replace(/^www\./, '')
+        .split('/')[0];
+    }
+
+    function normalizeUrlPath(url) {
+      if (!url || url === 'N/A') return '';
+      return String(url).toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
+    }
+
+    function showToast(title, subtitle = '', type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const borderColor = type === 'success' ? 'border-emerald-200' : type === 'warning' ? 'border-amber-200' : 'border-indigo-200';
+      const iconBg = type === 'success' ? 'bg-emerald-100 text-emerald-700' : type === 'warning' ? 'bg-amber-100 text-amber-700' : 'bg-indigo-100 text-indigo-700';
+      const iconName = type === 'success' ? 'check-circle-2' : type === 'warning' ? 'alert-triangle' : 'info';
+
+      toast.className = `pointer-events-auto bg-white border ${borderColor} shadow-xl rounded-2xl p-4 flex items-start gap-3 max-w-sm transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-xl ${iconBg} flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="${iconName}" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-bold text-slate-900">${escapeHtml(title)}</p>
+          ${subtitle ? `<p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${escapeHtml(subtitle)}</p>` : ''}
+        </div>
+      `;
+      container.appendChild(toast);
+      if (window.lucide) lucide.createIcons();
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // ===================================================================
+    // GITHUB 2-WAY SYNC
+    // ===================================================================
+    function updateHeaderGithubBadge() {
+      const btn = document.getElementById('header-gh-sync-btn');
+      const label = document.getElementById('header-gh-sync-label');
+      if (!btn || !label) return;
+      if (state.ghConfig.owner && state.ghConfig.token) {
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold transition cursor-pointer';
+        label.textContent = `${state.ghConfig.owner}/${state.ghConfig.repo}`;
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 hover:text-white border border-indigo-500/40 text-xs font-semibold transition cursor-pointer';
+        label.textContent = 'GitHub Sync';
+      }
+    }
+
+    window.openGithubSyncModal = function() {
+      document.getElementById('gh-owner').value = state.ghConfig.owner || '';
+      document.getElementById('gh-repo').value = state.ghConfig.repo || 'rank-track-bot';
+      document.getElementById('gh-token').value = state.ghConfig.token || '';
+      const statusBox = document.getElementById('gh-sync-status-box');
+      statusBox.classList.add('hidden');
+      const modal = document.getElementById('github-sync-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeGithubSyncModal = function() {
+      const modal = document.getElementById('github-sync-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    function setGhStatus(html, tone = 'info') {
+      const box = document.getElementById('gh-sync-status-box');
+      if (!box) return;
+      const styles = {
+        info: 'rounded-xl p-3 text-xs bg-slate-50 border border-slate-200 text-slate-700',
+        success: 'rounded-xl p-3 text-xs bg-emerald-50 border border-emerald-200 text-emerald-900',
+        warning: 'rounded-xl p-3 text-xs bg-amber-50 border border-amber-200 text-amber-900',
+        error: 'rounded-xl p-3 text-xs bg-rose-50 border border-rose-200 text-rose-900'
+      };
+      box.className = styles[tone] || styles.info;
+      box.innerHTML = html;
+      box.classList.remove('hidden');
+    }
+
+    function decodeBase64Utf8(b64) {
+      const bin = atob(String(b64 || '').replace(/\s/g, ''));
+      const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    async function fetchGithubFile(owner, repo, path, token) {
+      const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json'
+        }
+      });
+      if (res.status === 404) return null;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      return { sha: data.sha, content: decodeBase64Utf8(data.content) };
+    }
+
+    function parseCsvRows(csvText) {
+      const lines = csvText.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const parseLine = (line) => {
+        const out = [];
+        let cur = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = !inQuotes; }
+          else if (ch === ',' && !inQuotes) { out.push(cur); cur = ''; }
+          else { cur += ch; }
+        }
+        out.push(cur);
+        return out;
+      };
+      const headers = parseLine(lines[0]).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const vals = parseLine(line);
+        const obj = {};
+        headers.forEach((h, idx) => { obj[h] = (vals[idx] || '').trim(); });
+        return obj;
+      });
+    }
+
+    window.pullFromGithub = async function(interactive = true) {
+      const ownerInput = document.getElementById('gh-owner');
+      const repoInput = document.getElementById('gh-repo');
+      const tokenInput = document.getElementById('gh-token');
+
+      const owner = (interactive && ownerInput ? ownerInput.value : state.ghConfig.owner).trim();
+      const repo = (interactive && repoInput ? repoInput.value : state.ghConfig.repo || 'rank-track-bot').trim();
+      const token = (interactive && tokenInput ? tokenInput.value : state.ghConfig.token).trim();
+
+      if (!owner || !repo || !token) {
+        if (interactive) setGhStatus('Please enter your GitHub Username/Org, Repository Name, and Personal Access Token.', 'warning');
+        return;
+      }
+
+      state.ghConfig = { owner, repo, token };
+      saveGhConfig();
+      updateHeaderGithubBadge();
+
+      if (interactive) setGhStatus('Checking repository access and fetching files...', 'info');
+
+      try {
+        // Step 1: Verify repo visibility first to distinguish token scope vs missing file
+        const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+          headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/vnd.github+json' }
+        });
+        if (!repoRes.ok) {
+          throw new Error(`Cannot access ${owner}/${repo} (HTTP ${repoRes.status}). Check that your Fine-Grained Token Resource Owner is set to "${owner}" and has Contents: Read & Write permission.`);
+        }
+
+        // Step 2: Fetch clients.json & rank_history.csv
+        const clientsFile = await fetchGithubFile(owner, repo, 'clients.json', token);
+        const historyFile = await fetchGithubFile(owner, repo, 'rank_history.csv', token);
+
+        if (!clientsFile) {
+          if (interactive) {
+            setGhStatus(`Connected to <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong>, but <code>clients.json</code> was not found in the root folder yet. Add a client in RankBOT and click <strong>Push clients.json to GitHub</strong>.`, 'warning');
+          }
+          return;
+        }
+
+        const remoteClients = JSON.parse(clientsFile.content);
+        if (!Array.isArray(remoteClients)) throw new Error('clients.json must contain a JSON array.');
+
+        const csvRows = historyFile ? parseCsvRows(historyFile.content) : [];
+
+        state.clients = remoteClients.map((rc, idx) => {
+          const dom = normalizeDomain(rc.domain);
+          const clientRows = csvRows.filter(r => normalizeDomain(r.domain) === dom);
+          const dates = Array.from(new Set(clientRows.map(r => r.date))).sort();
+
+          const scans = dates.map(dateStr => {
+            const rowsForDate = clientRows.filter(r => r.date === dateStr);
+            const results = {};
+            rowsForDate.forEach(r => {
+              const rankNum = /^\d+$/.test(r.rank) ? parseInt(r.rank, 10) : null;
+              const mpMatch = String(r.map_pack || '').match(/(\d+)/);
+              const mpNum = mpMatch ? parseInt(mpMatch[1], 10) : null;
+              const allUrls = r.all_matching_urls
+                ? r.all_matching_urls.split('|').map(u => u.trim()).filter(Boolean)
+                : (r.primary_url && r.primary_url !== 'N/A' ? [r.primary_url] : []);
+              results[r.keyword] = {
+                rank: rankNum,
+                mapPackRank: mpNum,
+                url: r.primary_url || 'N/A',
+                allUrls
+              };
+            });
+            return { date: dateStr, results };
+          });
+
+          return {
+            id: `gh-client-${idx}-${dom}`,
+            name: rc.name || dom,
+            domain: dom,
+            city_state: rc.city_state || 'Panama City, Florida',
+            zip_code: String(rc.zip_code || '32408'),
+            email: rc.email || 'client@example.com',
+            keywords: Array.isArray(rc.keywords) ? rc.keywords : [],
+            scans
+          };
+        });
+
+        if (state.clients.length && !state.clients.some(c => c.id === state.activeClientId)) {
+          state.activeClientId = state.clients[0].id;
+        }
+
+        saveState();
+        renderAll();
+
+        if (interactive) {
+          setGhStatus(`Synced <strong>${state.clients.length} client(s)</strong> and <strong>${csvRows.length} historical rank rows</strong> from GitHub!`, 'success');
+          showToast('GitHub Sync Complete', `Loaded ${state.clients.length} client(s) from ${owner}/${repo}.`, 'success');
+          setTimeout(() => closeGithubSyncModal(), 900);
+        }
+      } catch (err) {
+        console.error('GitHub Sync Error:', err);
+        if (interactive) setGhStatus(escapeHtml(err.message), 'error');
+      }
+    };
+
+    window.pushClientsToGithub = async function() {
+      const owner = document.getElementById('gh-owner').value.trim();
+      const repo = document.getElementById('gh-repo').value.trim() || 'rank-track-bot';
+      const token = document.getElementById('gh-token').value.trim();
+
+      if (!owner || !repo || !token) {
+        setGhStatus('Please enter your GitHub Username/Org, Repository Name, and Personal Access Token.', 'warning');
+        return;
+      }
+
+      state.ghConfig = { owner, repo, token };
+      saveGhConfig();
+      updateHeaderGithubBadge();
+      setGhStatus('Pushing clients.json to GitHub...', 'info');
+
+      try {
+        const existing = await fetchGithubFile(owner, repo, 'clients.json', token);
+        const exportClients = state.clients.map(c => ({
+          name: c.name,
+          domain: c.domain,
+          city_state: c.city_state,
+          zip_code: c.zip_code || '32408',
+          email: c.email,
+          keywords: c.keywords
+        }));
+        const bodyPayload = {
+          message: 'chore: update clients.json from RankBOT',
+          content: encodeBase64Utf8(JSON.stringify(exportClients, null, 2))
+        };
+        if (existing && existing.sha) bodyPayload.sha = existing.sha;
+
+        const putRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/clients.json`, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(bodyPayload)
+        });
+
+        if (!putRes.ok) {
+          const errData = await putRes.json().catch(() => ({}));
+          throw new Error(errData.message || `HTTP ${putRes.status}`);
+        }
+
+        setGhStatus(`Successfully committed <strong>clients.json</strong> (${exportClients.length} clients) to <strong>${escapeHtml(owner)}/${escapeHtml(repo)}</strong>!`, 'success');
+        showToast('Pushed clients.json', `Updated ${owner}/${repo} on GitHub.`, 'success');
+      } catch (err) {
+        setGhStatus(`Push failed: ${escapeHtml(err.message)}`, 'error');
+      }
+    };
+
+    // ===================================================================
+    // SIDEBAR & NAVIGATION
+    // ===================================================================
+    function renderSidebarClients() {
+      const container = document.getElementById('sidebar-client-list');
+      const countBadge = document.getElementById('sidebar-client-count');
+      if (countBadge) countBadge.textContent = state.clients.length;
+      if (!container) return;
+
+      if (!state.clients.length) {
+        container.innerHTML = `
+          <div class="w-full p-3.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-center">
+            <p class="text-xs font-medium text-slate-500">No clients loaded</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Sync GitHub or click + Add Client</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = state.clients.map(client => {
+        const isActive = client.id === state.activeClientId && !state.isCreatingNew;
+        const latestScan = client.scans?.[client.scans.length - 1];
+        const ranks = latestScan
+          ? client.keywords.map(kw => latestScan.results?.[kw]?.rank).filter(r => typeof r === 'number')
+          : [];
+        const avgStr = ranks.length ? `#${(ranks.reduce((a, b) => a + b, 0) / ranks.length).toFixed(1)}` : '—';
+
+        return `
+          <button
+            onclick="selectClient('${escapeJsAttr(client.id)}')"
+            class="min-w-[200px] md:min-w-0 w-full text-left p-3 rounded-xl border transition cursor-pointer ${
+              isActive
+                ? 'bg-indigo-50/80 border-indigo-200 shadow-2xs'
+                : 'bg-white hover:bg-slate-50 border-slate-200/80'
+            }"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-xs sm:text-sm truncate ${isActive ? 'text-indigo-950' : 'text-slate-900'}">${escapeHtml(client.name)}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold shrink-0 ${
+                isActive ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+              }">${avgStr}</span>
+            </div>
+            <div class="text-[11px] font-mono text-slate-500 truncate mt-0.5">${escapeHtml(client.domain)}</div>
+            <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1.5 pt-1.5 border-t border-slate-100">
+              <span>ZIP ${escapeHtml(client.zip_code || '—')}</span>
+              <span>${client.keywords.length} kw • ${client.scans.length}w</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateHeaderNavBadges() {
+      const client = getActiveClient();
+      const scansBadge = document.getElementById('nav-badge-scans');
+      const kwBadge = document.getElementById('nav-badge-keywords');
+      if (scansBadge) scansBadge.textContent = client ? `${client.scans?.length || 0}w` : '0w';
+      if (kwBadge) kwBadge.textContent = client ? `${client.keywords?.length || 0} kw` : '0 kw';
+    }
+
+    window.selectClient = function(clientId) {
+      state.activeClientId = clientId;
+      state.isCreatingNew = false;
+      if (state.activeTab === 'setup') populateSetupForm(getActiveClient());
+      renderAll();
+    };
+
+    window.switchTab = function(tabName) {
+      state.activeTab = tabName;
+      if (tabName !== 'setup') {
+        state.isCreatingNew = false;
+      } else if (!state.clients.length) {
+        state.isCreatingNew = true;
+        populateSetupForm(null);
+      } else if (!state.isCreatingNew) {
+        populateSetupForm(getActiveClient());
+      }
+      renderAll();
+    };
+
+    window.startNewClient = function() {
+      state.isCreatingNew = true;
+      state.activeTab = 'setup';
+      populateSetupForm(null);
+      renderAll();
+    };
+
+    // ===================================================================
+    // JSON WORKSPACE BACKUP & RESTORE
+    // ===================================================================
+    window.exportWorkspaceBackup = function() {
+      const payload = JSON.stringify(state.clients, null, 2);
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `rankbot-usa-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Workspace Backup Exported', 'Saved clients and scan history to JSON.', 'success');
+    };
+
+    window.triggerImportBackup = function() {
+      document.getElementById('import-json-input').click();
+    };
+
+    window.handleImportJsonFile = function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported) || imported.length === 0) throw new Error('Invalid JSON structure');
+          state.clients = imported.map((c, idx) => ({
+            id: c.id || `client-imported-${Date.now()}-${idx}`,
+            name: c.name || 'Unnamed Client',
+            domain: normalizeDomain(c.domain || 'example.com'),
+            city_state: c.city_state || 'Panama City, Florida',
+            zip_code: String(c.zip_code || '32408'),
+            email: c.email || 'client@example.com',
+            keywords: Array.isArray(c.keywords) && c.keywords.length ? c.keywords : ['web design agency'],
+            scans: Array.isArray(c.scans) ? c.scans : []
+          }));
+          state.activeClientId = state.clients[0].id;
+          state.isCreatingNew = false;
+          state.activeTab = 'dashboard';
+          saveState();
+          renderAll();
+          showToast('Workspace Restored', `Loaded ${state.clients.length} client(s) from backup.`, 'success');
+        } catch (err) {
+          showToast('Import Failed', 'Please select a valid RankBOT JSON backup file.', 'warning');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // ===================================================================
+    // SERP DIAGNOSTICS, DELTAS & DASHBOARD RENDERING
+    // ===================================================================
+    function evaluateKeywordDiagnostics(client, keyword) {
+      const scans = client.scans || [];
+      const currentScan = scans[scans.length - 1];
+      const prevScan = scans.length > 1 ? scans[scans.length - 2] : null;
+
+      const currEntry = currentScan?.results?.[keyword] || { rank: null, mapPackRank: null, url: 'N/A', allUrls: [] };
+      const prevEntry = prevScan?.results?.[keyword] || null;
+
+      const currRank = typeof currEntry.rank === 'number' ? currEntry.rank : null;
+      const prevRank = prevEntry && typeof prevEntry.rank === 'number' ? prevEntry.rank : null;
+      const mapPackRank = typeof currEntry.mapPackRank === 'number' && currEntry.mapPackRank <= 3 ? currEntry.mapPackRank : null;
+      const inMapPackTop3 = mapPackRank !== null || (currRank !== null && currRank <= 3);
+
+      let deltaType = 'same';
+      let deltaValue = 0;
+      if (currRank !== null && prevRank === null) {
+        deltaType = prevScan ? 'new' : 'initial';
+      } else if (currRank === null && prevRank !== null) {
+        deltaType = 'dropped';
+        deltaValue = prevRank;
+      } else if (currRank !== null && prevRank !== null) {
+        deltaValue = prevRank - currRank;
+        if (deltaValue > 0) deltaType = 'up';
+        else if (deltaValue < 0) deltaType = 'down';
+        else deltaType = 'same';
+      }
+
+      const warnings = [];
+      const allUrls = currEntry.allUrls || (currEntry.url && currEntry.url !== 'N/A' ? [currEntry.url] : []);
+      if (allUrls.length > 1) {
+        warnings.push({
+          type: 'cannibalization',
+          label: `Cannibalization (${allUrls.length} URLs ranking)`,
+          detail: allUrls.join(' • ')
+        });
+      }
+
+      if (
+        prevEntry &&
+        prevEntry.url &&
+        prevEntry.url !== 'N/A' &&
+        currEntry.url &&
+        currEntry.url !== 'N/A' &&
+        normalizeUrlPath(prevEntry.url) !== normalizeUrlPath(currEntry.url)
+      ) {
+        warnings.push({
+          type: 'swap',
+          label: 'URL Swap Detected',
+          detail: `Previously ranked ${prevEntry.url}`
+        });
+      }
+
+      return {
+        keyword,
+        rank: currRank,
+        mapPackRank,
+        inMapPackTop3,
+        url: currEntry.url || 'N/A',
+        allUrls,
+        deltaType,
+        deltaValue,
+        warnings
+      };
+    }
+
+    function formatDeltaBadge(diag) {
+      if (diag.deltaType === 'up') {
+        return `<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">▲ +${diag.deltaValue}</span>`;
+      }
+      if (diag.deltaType === 'down') {
+        return `<span class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/70">▼ ${diag.deltaValue}</span>`;
+      }
+      if (diag.deltaType === 'new') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">NEW</span>`;
+      }
+      if (diag.deltaType === 'dropped') {
+        return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200/70">DROPPED (#${diag.deltaValue})</span>`;
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">— 0</span>`;
+    }
+
+    function renderDashboard() {
+      const client = getActiveClient();
+      const emptyEl = document.getElementById('dashboard-empty-state');
+      const activeEl = document.getElementById('dashboard-active-content');
+      if (!client) {
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (activeEl) activeEl.classList.add('hidden');
+        return;
+      }
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      document.getElementById('dash-client-name').textContent = client.name;
+      document.getElementById('dash-client-domain').textContent = client.domain;
+      document.getElementById('dash-client-domain-link').href = `https://${client.domain}`;
+      const zipPart = client.zip_code ? ` ${client.zip_code}` : '';
+      document.getElementById('dash-client-city').textContent = `${client.city_state}${zipPart}, United States`;
+      document.getElementById('dash-client-email').textContent = client.email;
+
+      const latestScan = client.scans[client.scans.length - 1];
+      const prevScan = client.scans.length > 1 ? client.scans[client.scans.length - 2] : null;
+      document.getElementById('dash-last-scan').textContent = latestScan ? latestScan.date : 'No scans yet';
+
+      const simCount = client.scans.filter(s => s.simulated).length;
+      const actionsWrap = document.getElementById('chart-weeks-actions');
+      actionsWrap.innerHTML = `
+        ${simCount > 0 ? `
+          <button onclick="clearSimulatedScans()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Clear Simulated (${simCount})</span>
+          </button>
+        ` : ''}
+        <span id="chart-weeks-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+          <i data-lucide="history" class="w-3.5 h-3.5"></i>
+          <span>${client.scans.length} ${client.scans.length === 1 ? 'Week' : 'Weeks'} Recorded</span>
+        </span>
+      `;
+
+      const diagnostics = client.keywords.map(kw => evaluateKeywordDiagnostics(client, kw));
+      const currentRanks = diagnostics.map(d => d.rank).filter(r => r !== null);
+      const avgPos = currentRanks.length
+        ? (currentRanks.reduce((a, b) => a + b, 0) / currentRanks.length).toFixed(1)
+        : '—';
+
+      let avgDeltaHtml = `<span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">— 0.0</span>`;
+      if (prevScan && currentRanks.length) {
+        const prevRanks = client.keywords
+          .map(kw => prevScan.results?.[kw]?.rank)
+          .filter(r => typeof r === 'number');
+        if (prevRanks.length) {
+          const prevAvg = prevRanks.reduce((a, b) => a + b, 0) / prevRanks.length;
+          const diff = (prevAvg - parseFloat(avgPos)).toFixed(1);
+          if (parseFloat(diff) > 0) {
+            avgDeltaHtml = `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">▲ +${diff}</span>`;
+          } else if (parseFloat(diff) < 0) {
+            avgDeltaHtml = `<span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">▼ ${diff}</span>`;
+          }
+        }
+      }
+
+      const mapPackCount = diagnostics.filter(d => d.inMapPackTop3).length;
+      const top10Count = currentRanks.filter(r => r <= 10).length;
+      const alertCount = diagnostics.reduce((sum, d) => sum + d.warnings.length, 0);
+
+      document.getElementById('kpi-avg-pos').textContent = avgPos === '—' ? '—' : `#${avgPos}`;
+      document.getElementById('kpi-avg-delta').outerHTML = `<span id="kpi-avg-delta">${avgDeltaHtml}</span>`;
+      document.getElementById('kpi-total-kw').textContent = client.keywords.length;
+      document.querySelectorAll('.kpi-kw-denom').forEach(el => { el.textContent = client.keywords.length; });
+      document.getElementById('kpi-mappack').textContent = mapPackCount;
+      document.getElementById('kpi-top10').textContent = top10Count;
+      document.getElementById('kpi-alerts').textContent = alertCount;
+
+      const alertBadge = document.getElementById('kpi-alert-badge');
+      const alertIconBg = document.getElementById('kpi-alert-icon-bg');
+      if (alertCount > 0) {
+        alertBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700';
+        alertBadge.textContent = `${alertCount} ${alertCount === 1 ? 'Warning' : 'Warnings'}`;
+        alertIconBg.className = 'w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center';
+      } else {
+        alertBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        alertBadge.textContent = 'All Clean';
+        alertIconBg.className = 'w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center';
+      }
+
+      const tbody = document.getElementById('keyword-table-body');
+      tbody.innerHTML = diagnostics.map((d, idx) => {
+        const colorDot = CHART_COLORS[idx % CHART_COLORS.length];
+        const rankBadge = d.rank !== null
+          ? `<span class="inline-flex items-center justify-center min-w-[2.5rem] px-2.5 py-1 rounded-lg font-bold text-sm ${
+              d.rank <= 3
+                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : d.rank <= 10
+                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                : 'bg-slate-100 text-slate-700 border border-slate-200'
+            }">#${d.rank}</span>`
+          : `<span class="text-xs font-medium text-slate-400">Not in Top 100</span>`;
+
+        const mapPackBadge = d.mapPackRank !== null
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-xs font-bold">
+              <i data-lucide="map-pin" class="w-3 h-3"></i> #${d.mapPackRank} Pack
+            </span>`
+          : d.rank !== null && d.rank <= 3
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50/70 text-emerald-700 border border-emerald-200/60 text-xs font-semibold">
+              Top 3 SERP
+            </span>`
+          : `<span class="text-xs text-slate-400">—</span>`;
+
+        const warningsHtml = d.warnings.map(w => `
+          <div class="mt-2 inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 text-xs">
+            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+              <span class="font-semibold">${escapeHtml(w.label)}:</span>
+              <span class="text-amber-800 break-all">${escapeHtml(w.detail)}</span>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-4 px-5 align-top">
+              <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${colorDot}"></span>
+                <span class="font-semibold text-slate-900">${escapeHtml(d.keyword)}</span>
+              </div>
+            </td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">${rankBadge}</td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">${formatDeltaBadge(d)}</td>
+            <td class="py-4 px-4 align-top whitespace-nowrap">${mapPackBadge}</td>
+            <td class="py-4 px-4 align-top">
+              <div class="text-xs font-mono text-slate-600 break-all">${escapeHtml(d.url)}</div>
+              ${warningsHtml ? `<div class="flex flex-col items-start">${warningsHtml}</div>` : ''}
+            </td>
+            <td class="py-4 px-5 align-top text-right whitespace-nowrap">
+              <button onclick="openKeywordHistoryModal('${escapeJsAttr(d.keyword)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition cursor-pointer">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span>History (${client.scans.length})</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderTrendChart(client);
+    }
+
+    function renderTrendChart(client) {
+      const ctx = document.getElementById('rankTrendChart').getContext('2d');
+      if (rankChartInstance) rankChartInstance.destroy();
+
+      const labels = client.scans.map(s => s.simulated ? `${s.date} (Sim)` : s.date);
+      const datasets = client.keywords.map((kw, idx) => {
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return {
+          label: kw,
+          data: client.scans.map(s => {
+            const val = s.results?.[kw]?.rank;
+            return typeof val === 'number' ? val : null;
+          }),
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6,
+          tension: 0.28,
+          spanGaps: true
+        };
+      });
+
+      rankChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                usePointStyle: true,
+                pointStyle: 'circle',
+                padding: 18,
+                font: { family: 'Inter', size: 12, weight: '500' },
+                color: '#334155'
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              titleFont: { family: 'Inter', size: 12, weight: '600' },
+              bodyFont: { family: 'Inter', size: 12 },
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                label: (context) => {
+                  const val = context.parsed.y;
+                  return ` ${context.dataset.label}: ${val !== null ? '#' + val : 'Not Ranked'}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              reverse: true,
+              min: 1,
+              suggestedMax: 20,
+              ticks: {
+                stepSize: 2,
+                font: { family: 'Inter', size: 11 },
+                color: '#64748b',
+                callback: (value) => `#${value}`
+              },
+              grid: { color: '#f1f5f9' },
+              title: {
+                display: true,
+                text: 'Google Organic Position (USA)',
+                font: { family: 'Inter', size: 11, weight: '600' },
+                color: '#64748b'
+              }
+            },
+            x: {
+              ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // ===================================================================
+    // SIMULATE WEEKLY SCAN, CLEAR SIMULATED & MODALS
+    // ===================================================================
+    window.simulateWeeklyScan = function() {
+      const client = getActiveClient();
+      if (!client) return;
+
+      const lastScan = client.scans[client.scans.length - 1];
+      let nextDateStr = new Date().toISOString().slice(0, 10);
+      if (lastScan && lastScan.date) {
+        const d = new Date(lastScan.date + 'T00:00:00');
+        d.setDate(d.getDate() + 7);
+        nextDateStr = d.toISOString().slice(0, 10);
+      }
+
+      const newResults = {};
+      client.keywords.forEach((kw, idx) => {
+        const prevEntry = lastScan?.results?.[kw];
+        const prevRank = prevEntry && typeof prevEntry.rank === 'number' ? prevEntry.rank : Math.floor(Math.random() * 14) + 5;
+        const delta = Math.floor(Math.random() * 5) - 1;
+        const newRank = Math.max(1, Math.min(50, prevRank - delta));
+        const newMapPack = newRank <= 4 ? Math.min(3, Math.max(1, newRank - 1)) : null;
+
+        const baseUrl = prevEntry?.url && prevEntry.url !== 'N/A'
+          ? prevEntry.url
+          : `https://${client.domain}/${idx === 0 ? '' : kw.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '/'}`;
+
+        newResults[kw] = {
+          rank: newRank,
+          mapPackRank: newMapPack,
+          url: baseUrl,
+          allUrls: [baseUrl]
+        };
+      });
+
+      client.scans.push({ date: nextDateStr, simulated: true, results: newResults });
+      saveState();
+      renderAll();
+      openCurrentEmailPreview();
+      showToast(`Simulated Week Added (${nextDateStr})`, 'Click "Clear Simulated" above the chart anytime to remove test weeks.', 'info');
+    };
+
+    window.clearSimulatedScans = function() {
+      const client = getActiveClient();
+      if (!client) return;
+      const before = client.scans.length;
+      client.scans = client.scans.filter(s => !s.simulated);
+      const removed = before - client.scans.length;
+      saveState();
+      renderAll();
+      showToast('Simulated Scans Removed', `Removed ${removed} simulated week(s); showing real history only.`, 'success');
+    };
+
+    window.openCurrentEmailPreview = function() {
+      const client = getActiveClient();
+      if (!client) return;
+      const latestScan = client.scans[client.scans.length - 1];
+      const scanDate = latestScan ? latestScan.date : new Date().toISOString().slice(0, 10);
+      const diagnostics = client.keywords.map(kw => evaluateKeywordDiagnostics(client, kw));
+
+      document.getElementById('email-modal-title').textContent = `Weekly SEO Rank Report: ${client.name} (${scanDate})`;
+      document.getElementById('email-modal-subtitle').textContent = `From: SEO Reports <report@jmenezdesigns.com>  •  To: ${client.email}`;
+
+      const rowsHtml = diagnostics.map(d => {
+        const rankStr = d.rank !== null ? `#${d.rank}` : 'Not in Top 100';
+        const mapStr = d.mapPackRank !== null ? `#${d.mapPackRank} in Local 3-Pack` : (d.rank && d.rank <= 3 ? 'Top 3 SERP' : '—');
+        const warnHtml = d.warnings.map(w => `
+          <div style="margin-top:6px;padding:6px 8px;background:#fef7e0;border-left:3px solid #f29900;color:#b06000;font-size:12px;">
+            <strong>${escapeHtml(w.label)}:</strong> ${escapeHtml(w.detail)}
+          </div>
+        `).join('');
+
+        return `
+          <tr>
+            <td style="padding:10px;border:1px solid #e2e8f0;vertical-align:top;"><strong>${escapeHtml(d.keyword)}</strong></td>
+            <td style="padding:10px;border:1px solid #e2e8f0;vertical-align:top;">${rankStr}</td>
+            <td style="padding:10px;border:1px solid #e2e8f0;vertical-align:top;">${formatDeltaBadge(d)}</td>
+            <td style="padding:10px;border:1px solid #e2e8f0;vertical-align:top;font-size:12px;">${mapStr}</td>
+            <td style="padding:10px;border:1px solid #e2e8f0;vertical-align:top;font-size:12px;word-break:break-all;">
+              ${escapeHtml(d.url)}
+              ${warnHtml}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('email-modal-body').innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs text-slate-800">
+          <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200">
+            <img src="./jmenezdesigns%20logo-4%201080p.png" alt="J.Menez Digital Designs" class="h-9 w-auto object-contain" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" />
+            <div class="hidden">
+              <span style="font-size:18px;font-weight:900;color:#070b5c;">J.MENEZ</span>
+              <span style="font-size:11px;font-weight:700;color:#065f46;background:#d1fae5;padding:2px 7px;border-radius:4px;margin-left:4px;">DIGITAL DESIGNS</span>
+            </div>
+            <span class="text-[11px] font-semibold text-slate-400">Automated Weekly SEO Report</span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mb-1">Weekly SEO Rank Report — ${escapeHtml(client.name)} (${escapeHtml(client.domain)})</h2>
+          <p class="text-xs text-slate-500 mb-4">
+            <strong>Scan Date:</strong> ${scanDate} &nbsp;|&nbsp; <strong>USA Target:</strong> ${escapeHtml(client.zip_code ? client.zip_code + ', ' : '')}${escapeHtml(client.city_state)}, United States
+          </p>
+          <div class="overflow-x-auto">
+            <table style="border-collapse:collapse;width:100%;font-size:13px;">
+              <thead>
+                <tr style="background:#f8fafc;">
+                  <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;">Keyword</th>
+                  <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;">SERP Rank</th>
+                  <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;">WoW Change</th>
+                  <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;">Map Pack</th>
+                  <th style="padding:10px;border:1px solid #e2e8f0;text-align:left;">Ranking URL &amp; Alerts</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('email-preview-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeEmailPreviewModal = function() {
+      const modal = document.getElementById('email-preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.openKeywordHistoryModal = function(keyword) {
+      const client = getActiveClient();
+      if (!client) return;
+
+      document.getElementById('modal-keyword-title').textContent = `"${keyword}"`;
+      const tbody = document.getElementById('modal-history-body');
+
+      tbody.innerHTML = [...client.scans].reverse().map((scan, revIdx, arr) => {
+        const entry = scan.results?.[keyword];
+        const rank = entry && typeof entry.rank === 'number' ? entry.rank : null;
+        const mapRank = entry && typeof entry.mapPackRank === 'number' ? `#${entry.mapPackRank} Pack` : '—';
+        const olderScan = arr[revIdx + 1];
+        const olderRank = olderScan?.results?.[keyword]?.rank;
+
+        let changeHtml = `<span class="text-slate-400 text-xs">Initial</span>`;
+        if (olderScan) {
+          if (rank !== null && typeof olderRank === 'number') {
+            const diff = olderRank - rank;
+            if (diff > 0) changeHtml = `<span class="text-emerald-600 font-bold text-xs">▲ +${diff}</span>`;
+            else if (diff < 0) changeHtml = `<span class="text-rose-600 font-bold text-xs">▼ ${diff}</span>`;
+            else changeHtml = `<span class="text-slate-500 text-xs">— 0</span>`;
+          } else if (rank !== null) {
+            changeHtml = `<span class="text-indigo-600 font-bold text-xs">NEW</span>`;
+          }
+        }
+
+        return `
+          <tr>
+            <td class="py-3 pr-3 font-medium text-slate-700 whitespace-nowrap">${scan.date}${scan.simulated ? ' <span class="text-[10px] text-amber-600">(Sim)</span>' : ''}</td>
+            <td class="py-3 px-3 font-bold text-slate-900 whitespace-nowrap">${rank !== null ? `#${rank}` : 'Not Ranked'}</td>
+            <td class="py-3 px-3 text-xs font-semibold text-emerald-700 whitespace-nowrap">${mapRank}</td>
+            <td class="py-3 px-3 whitespace-nowrap">${changeHtml}</td>
+            <td class="py-3 pl-3 font-mono text-xs text-slate-500 break-all">${escapeHtml(entry?.url || 'N/A')}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    };
+
+    window.closeHistoryModal = function() {
+      const modal = document.getElementById('history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    // ===================================================================
+    // CLIENT SETUP FORM
+    // ===================================================================
+    function populateSetupForm(client) {
+      const isNew = !client;
+      document.getElementById('form-mode-badge').textContent = isNew ? 'New US Client Onboarding' : 'Editing US Client Profile';
+      document.getElementById('form-heading').textContent = isNew ? 'Add New Client to RankBOT' : `Configure: ${client.name}`;
+      document.getElementById('delete-client-btn').classList.toggle('hidden', isNew);
+
+      document.getElementById('cfg-client-id').value = isNew ? '' : client.id;
+      document.getElementById('cfg-name').value = isNew ? '' : client.name;
+      document.getElementById('cfg-domain').value = isNew ? '' : client.domain;
+      document.getElementById('cfg-city-state').value = isNew ? '' : client.city_state;
+      document.getElementById('cfg-zip-code').value = isNew ? '' : (client.zip_code || '');
+      document.getElementById('cfg-email').value = isNew ? '' : client.email;
+
+      const keywords = isNew ? ['', '', '', '', ''] : [...client.keywords];
+      renderKeywordInputs(keywords);
+    }
+
+    function renderKeywordInputs(keywords) {
+      const container = document.getElementById('keyword-inputs-container');
+      document.getElementById('kw-slot-count').textContent = keywords.length;
+
+      container.innerHTML = keywords.map((kw, idx) => `
+        <div class="flex items-center gap-2">
+          <span class="w-6 text-xs font-mono font-semibold text-slate-400 text-right shrink-0">${idx + 1}.</span>
+          <input
+            type="text"
+            name="keyword[]"
+            value="${escapeHtml(kw)}"
+            required
+            placeholder="e.g., local service ${idx === 0 ? 'panama city fl' : 'near me'}"
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+          />
+          ${keywords.length > 1 ? `
+            <button type="button" onclick="removeKeywordInput(${idx})" title="Remove keyword" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          ` : ''}
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getCurrentFormKeywords() {
+      return Array.from(document.querySelectorAll('input[name="keyword[]"]')).map(el => el.value);
+    }
+
+    window.addKeywordInput = function() {
+      const current = getCurrentFormKeywords();
+      if (current.length >= 20) {
+        showToast('Keyword Limit Reached', 'Maximum 20 keywords per client in RankBOT.', 'warning');
+        return;
+      }
+      current.push('');
+      renderKeywordInputs(current);
+    };
+
+    window.removeKeywordInput = function(index) {
+      const current = getCurrentFormKeywords();
+      if (current.length <= 1) return;
+      current.splice(index, 1);
+      renderKeywordInputs(current);
+    };
+
+    window.handleSaveClient = function(event) {
+      event.preventDefault();
+      const id = document.getElementById('cfg-client-id').value;
+      const name = document.getElementById('cfg-name').value.trim();
+      const domain = normalizeDomain(document.getElementById('cfg-domain').value);
+      const city_state = document.getElementById('cfg-city-state').value.trim().replace(/,\s*(united states|usa|us)$/i, '');
+      const zip_code = document.getElementById('cfg-zip-code').value.trim();
+      const email = document.getElementById('cfg-email').value.trim();
+      const keywords = getCurrentFormKeywords().map(k => k.trim()).filter(Boolean);
+
+      if (!/^\d{5}$/.test(zip_code)) {
+        showToast('Invalid ZIP Code', 'Please enter a valid 5-digit US ZIP code (e.g., 32408).', 'warning');
+        return;
+      }
+      if (!keywords.length) {
+        showToast('Missing Keywords', 'Please enter at least one target keyword.', 'warning');
+        return;
+      }
+
+      if (id) {
+        const existing = state.clients.find(c => c.id === id);
+        if (existing) {
+          existing.name = name;
+          existing.domain = domain;
+          existing.city_state = city_state;
+          existing.zip_code = zip_code;
+          existing.email = email;
+          existing.keywords = keywords;
+          state.activeClientId = existing.id;
+        }
+        showToast('Client Updated', `${name} (ZIP ${zip_code}) saved.`, 'success');
+      } else {
+        const newId = 'client-' + Date.now();
+        state.clients.push({
+          id: newId,
+          name,
+          domain,
+          city_state,
+          zip_code,
+          email,
+          keywords,
+          scans: []
+        });
+        state.activeClientId = newId;
+        showToast('Client Added', `${name} added. Push clients.json to GitHub to run Monday scans.`, 'success');
+      }
+
+      state.isCreatingNew = false;
+      state.activeTab = 'dashboard';
+      saveState();
+      renderAll();
+    };
+
+    window.cancelEditForm = function() {
+      state.isCreatingNew = false;
+      state.activeTab = 'dashboard';
+      renderAll();
+    };
+
+    // Confirm Modal Helpers
+    let pendingConfirmCallback = null;
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      pendingConfirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    window.closeConfirmModal = function() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingConfirmCallback = null;
+    };
+
+    document.getElementById('confirm-modal-action-btn').addEventListener('click', () => {
+      if (pendingConfirmCallback) pendingConfirmCallback();
+      closeConfirmModal();
+    });
+
+    window.promptDeleteClient = function() {
+      const client = getActiveClient();
+      if (!client) return;
+      openConfirmModal(`Delete ${client.name}?`, 'This removes the client and all saved scan history from RankBOT.', () => {
+        state.clients = state.clients.filter(c => c.id !== client.id);
+        state.activeClientId = state.clients.length ? state.clients[0].id : null;
+        state.isCreatingNew = false;
+        state.activeTab = 'dashboard';
+        saveState();
+        renderAll();
+        showToast('Client Removed', `${client.name} deleted.`, 'info');
+      });
+    };
+
+    window.promptClearCache = function() {
+      openConfirmModal('Clear Local Client Cache?', 'This clears locally cached clients so you can pull fresh data from GitHub or start clean.', () => {
+        state.clients = [];
+        state.activeClientId = null;
+        state.isCreatingNew = false;
+        state.activeTab = 'dashboard';
+        saveState();
+        renderAll();
+        showToast('Local Cache Cleared', 'Connect GitHub or click Add First Client to begin.', 'info');
+      });
+    };
+
+    // ===================================================================
+    // EXPORT GITHUB BOT FILES
+    // ===================================================================
+    function renderExportTab() {
+      document.getElementById('export-client-total').textContent = state.clients.length;
+      const exportClients = state.clients.map(c => ({
+        name: c.name,
+        domain: c.domain,
+        city_state: c.city_state,
+        zip_code: c.zip_code || '32408',
+        email: c.email,
+        keywords: c.keywords
+      }));
+      document.getElementById('code-clients-json').textContent = JSON.stringify(exportClients, null, 2);
+
+      const pyLines = [
+        'import os, csv, json, smtplib, requests',
+        'from datetime import datetime',
+        'from urllib.parse import urlparse',
+        'from email.mime.text import MIMEText',
+        'from email.mime.multipart import MIMEMultipart',
+        '',
+        'CLIENTS_FILE = "clients.json"',
+        'HISTORY_FILE = "rank_history.csv"',
+        'FROM_HEADER = "SEO Reports <report@jmenezdesigns.com>"',
+        'AGENCY_LOGO_URL = ""  # Optional public HTTPS PNG URL for client emails',
+        '',
+        'SERP_API_KEY = os.environ["SERP_API_KEY"]',
+        'EMAIL_SENDER = os.environ["EMAIL_SENDER"]',
+        'EMAIL_PASSWORD = os.environ["EMAIL_PASSWORD"]',
+        '',
+        'def normalize_url(url):',
+        '    p = urlparse(url)',
+        '    return f"{p.netloc.replace(\'www.\', \'\')}{p.path.rstrip(\'/\')}"',
+        '',
+        'def build_usa_location(city_state, zip_code=""):',
+        '    c, z = city_state.strip().rstrip(","), str(zip_code or "").strip()',
+        '    return f"{z}, {c}, United States" if z else f"{c}, United States"',
+        '',
+        'def load_last_week_data():',
+        '    if not os.path.exists(HISTORY_FILE): return {}',
+        '    records = {}',
+        '    with open(HISTORY_FILE, mode="r", newline="", encoding="utf-8") as f:',
+        '        for row in csv.DictReader(f):',
+        '            records[(row["domain"], row["keyword"])] = {',
+        '                "rank": int(row["rank"]) if row["rank"].isdigit() else None,',
+        '                "url": row["primary_url"], "date": row["date"]',
+        '            }',
+        '    return records',
+        '',
+        'def check_usa_serp(domain, keyword, city_state, zip_code=""):',
+        '    payload = {"q": keyword, "gl": "us", "hl": "en", "location": build_usa_location(city_state, zip_code), "num": 100}',
+        '    res = requests.post("https://google.serper.dev/search", json=payload, headers={"X-API-KEY": SERP_API_KEY, "Content-Type": "application/json"}, timeout=30)',
+        '    res.raise_for_status()',
+        '    data = res.json()',
+        '    print(f"Executed Search Params [{keyword}]:", data.get("searchParameters"))',
+        '    map_pack = next((i for i, p in enumerate(data.get("places", [])[:3], 1) if domain in p.get("website", "")), None)',
+        '    matches = [{"position": item.get("position"), "url": item.get("link", "")} for item in data.get("organic", []) if domain in item.get("link", "")]',
+        '    return map_pack, matches',
+        '',
+        'def calculate_delta(curr, prev):',
+        '    if curr is None and prev is None: return "<span style=\'color:#888;\'>—</span>"',
+        '    if curr is not None and prev is None: return "<span style=\'color:#0b8043;font-weight:bold;\'>NEW</span>"',
+        '    if curr is None and prev is not None: return f"<span style=\'color:#c5221f;font-weight:bold;\'>DROPPED (was #{prev})</span>"',
+        '    diff = prev - curr',
+        '    if diff > 0: return f"<span style=\'color:#0b8043;font-weight:bold;\'>▲ +{diff}</span>"',
+        '    if diff < 0: return f"<span style=\'color:#c5221f;font-weight:bold;\'>▼ {diff}</span>"',
+        '    return "<span style=\'color:#666;\'>— (0)</span>"',
+        '',
+        'def append_to_history(today, domain, rows):',
+        '    exists = os.path.exists(HISTORY_FILE)',
+        '    with open(HISTORY_FILE, mode="a", newline="", encoding="utf-8") as f:',
+        '        w = csv.DictWriter(f, fieldnames=["date", "domain", "keyword", "rank", "map_pack", "primary_url", "all_matching_urls"])',
+        '        if not exists: w.writeheader()',
+        '        for r in rows:',
+        '            w.writerow({"date": today, "domain": domain, "keyword": r["keyword"], "rank": r["rank"] if r["rank"] is not None else "Not Ranked", "map_pack": f"#{r[\'map_pack\']}" if r["map_pack"] else "None", "primary_url": r["primary_url"], "all_matching_urls": " | ".join(r["all_urls"])})',
+        '',
+        'def send_client_email(today, client, rows):',
+        '    msg = MIMEMultipart("alternative")',
+        '    msg["Subject"] = f"Weekly SEO Rank Report: {client[\'name\']} ({today})"',
+        '    msg["From"], msg["To"] = FROM_HEADER, client["email"]',
+        '    loc = build_usa_location(client["city_state"], client.get("zip_code", ""))',
+        '    brand = f"<img src=\'{AGENCY_LOGO_URL}\' alt=\'J.Menez Digital Designs\' style=\'height:44px;width:auto;\' />" if AGENCY_LOGO_URL else "<span style=\'font-size:20px;font-weight:900;color:#070b5c;\'>J.MENEZ</span> <span style=\'font-size:12px;font-weight:700;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:4px;\'>DIGITAL DESIGNS</span>"',
+        '    tr_html = "".join([f"<tr><td style=\'padding:10px;border:1px solid #ddd;\'><strong>{r[\'keyword\']}</strong></td><td style=\'padding:10px;border:1px solid #ddd;\'>{\'#\' + str(r[\'rank\']) if r[\'rank\'] else \'Not in Top 100\'}</td><td style=\'padding:10px;border:1px solid #ddd;\'>{r[\'delta_html\']}</td><td style=\'padding:10px;border:1px solid #ddd;\'>{\'#\' + str(r[\'map_pack\']) + \' Local Pack\' if r[\'map_pack\'] else \'—\'}</td><td style=\'padding:10px;border:1px solid #ddd;font-size:13px;\'>{r[\'primary_url\']}{\'<div style=margin-top:6px;padding:6px 8px;background:#fef7e0;border-left:3px solid #f29900;color:#b06000;font-size:12px;>\' + \'<br>\'.join(r[\'warnings\']) + \'</div>\' if r[\'warnings\'] else \'\'}</td></tr>" for r in rows])',
+        '    html = f"<html><body style=\'font-family:Arial,sans-serif;color:#222;\'><div style=\'max-width:850px;padding-bottom:12px;margin-bottom:14px;border-bottom:2px solid #e2e8f0;\'>{brand}</div><h2>Weekly SEO Rank Report — {client[\'name\']} ({client[\'domain\']})</h2><p style=\'color:#555;\'><strong>Scan Date:</strong> {today} | <strong>USA Target:</strong> {loc}</p><table style=\'border-collapse:collapse;width:100%;max-width:850px;\'><tr style=\'background:#f4f6f8;\'><th style=\'padding:10px;border:1px solid #ddd;text-align:left;\'>Keyword</th><th style=\'padding:10px;border:1px solid #ddd;text-align:left;\'>SERP Rank</th><th style=\'padding:10px;border:1px solid #ddd;text-align:left;\'>WoW Change</th><th style=\'padding:10px;border:1px solid #ddd;text-align:left;\'>Map Pack</th><th style=\'padding:10px;border:1px solid #ddd;text-align:left;\'>Ranking URL & Alerts</th></tr>{tr_html}</table></body></html>"',
+        '    msg.attach(MIMEText(html, "html"))',
+        '    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:',
+        '        s.login(EMAIL_SENDER, EMAIL_PASSWORD)',
+        '        s.sendmail(EMAIL_SENDER, client["email"], msg.as_string())',
+        '',
+        'if __name__ == "__main__":',
+        '    today_str = datetime.now().strftime("%Y-%m-%d")',
+        '    prev_data = load_last_week_data()',
+        '    with open(CLIENTS_FILE, mode="r", encoding="utf-8") as f: clients = json.load(f)',
+        '    for client in clients:',
+        '        domain, rows = client["domain"], []',
+        '        for kw in client["keywords"]:',
+        '            mp, matches = check_usa_serp(domain, kw, client["city_state"], client.get("zip_code", ""))',
+        '            prev = prev_data.get((domain, kw), {})',
+        '            warnings = []',
+        '            if matches:',
+        '                curr_rank, pri_url = matches[0]["position"], matches[0]["url"]',
+        '                all_urls = [f"#{m[\'position\']} ({m[\'url\']})" for m in matches]',
+        '                if len(matches) > 1: warnings.append("⚠️ <strong>Cannibalization:</strong> Also ranking at " + ", ".join([f"#{m[\'position\']} {m[\'url\']}" for m in matches[1:]]))',
+        '                if prev.get("url") not in (None, "N/A", "") and normalize_url(pri_url) != normalize_url(prev["url"]): warnings.append(f"🔄 <strong>URL Swap:</strong> Previously ranked <code>{prev[\'url\']}</code>")',
+        '            else:',
+        '                curr_rank, pri_url, all_urls = None, "N/A", []',
+        '            rows.append({"keyword": kw, "rank": curr_rank, "map_pack": mp, "delta_html": calculate_delta(curr_rank, prev.get("rank")), "primary_url": pri_url, "all_urls": all_urls, "warnings": warnings})',
+        '        append_to_history(today_str, domain, rows)',
+        '        send_client_email(today_str, client, rows)',
+        '        print(f"Completed RankBOT scan & email for {client[\'name\']} ({domain})")'
+      ];
+      document.getElementById('code-rank-tracker').textContent = pyLines.join('\n');
+
+      const ymlLines = [
+        'name: Weekly Rank Tracker',
+        'on:',
+        '  schedule:',
+        "    - cron: '0 8 * * 1'  # Runs every Monday at 8:00 AM UTC",
+        '  workflow_dispatch:     # Allows manual test runs from the Actions tab',
+        '',
+        'permissions:',
+        '  contents: write',
+        '',
+        'jobs:',
+        '  track-ranks:',
+        '    runs-on: ubuntu-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - uses: actions/setup-python@v5',
+        '        with:',
+        "          python-version: '3.11'",
+        '      - name: Install dependencies',
+        '        run: pip install requests',
+        '      - name: Run USA rank tracker',
+        '        env:',
+        '          SERP_API_KEY: ${{ secrets.SERP_API_KEY }}',
+        '          EMAIL_SENDER: ${{ secrets.EMAIL_SENDER }}',
+        '          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}',
+        '        run: python rank_tracker.py',
+        '      - name: Commit updated rank history',
+        '        run: |',
+        '          git config --local user.email "action@github.com"',
+        '          git config --local user.name "RankBOT"',
+        '          git add rank_history.csv',
+        '          git diff --quiet && git diff --staged --quiet || git commit -m "chore: update weekly rank history"',
+        '          git push'
+      ];
+      document.getElementById('code-weekly-yml').textContent = ymlLines.join('\n');
+    }
+
+    window.copyCodeBlock = function(elementId, btnEl) {
+      const text = document.getElementById(elementId).textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        const orig = btnEl.innerHTML;
+        btnEl.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i><span>Copied!</span>`;
+        if (window.lucide) lucide.createIcons();
+        showToast('Copied to Clipboard', 'Paste directly into your rank-track-bot GitHub repository.', 'success');
+        setTimeout(() => { btnEl.innerHTML = orig; if (window.lucide) lucide.createIcons(); }, 2000);
+      } catch (e) {
+        showToast('Copy Failed', 'Select the code manually and press Ctrl/Cmd+C.', 'warning');
+      } finally {
+        document.body.removeChild(ta);
+      }
+    };
+
+    window.downloadCodeFile = function(filename, elementId) {
+      const blob = new Blob([document.getElementById(elementId).textContent], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${filename}`, 'Ready to commit to your GitHub repo.', 'info');
+    };
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeJsAttr(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    function renderAll() {
+      renderSidebarClients();
+      updateHeaderNavBadges();
+      updateHeaderGithubBadge();
+
+      ['dashboard', 'setup', 'export'].forEach(tab => {
+        const btn = document.getElementById(`nav-btn-${tab}`);
+        const view = document.getElementById(`view-${tab}`);
+        const badges = btn ? btn.querySelectorAll('span:last-child') : [];
+        if (state.activeTab === tab) {
+          btn.className = 'nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer bg-white text-slate-900 shadow-xs';
+          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-indigo-100 text-indigo-800'; });
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'nav-btn flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800/80';
+          badges.forEach(b => { if (b.id?.startsWith('nav-badge-')) b.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-slate-800 text-slate-300'; });
+          view.classList.add('hidden');
+        }
+      });
+
+      if (state.activeTab === 'dashboard') renderDashboard();
+      else if (state.activeTab === 'export') renderExportTab();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+      if (state.ghConfig.owner && state.ghConfig.token) window.pullFromGithub(false);
+    });
+  </script>
+</body>
+</html>
